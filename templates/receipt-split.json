@@ -1,0 +1,178 @@
+{
+  "name": "receipt-split",
+  "source": {
+    "brand": "Harry's (razor trial set)",
+    "url": "https://x.com/sourfraser (AD BREAKDOWN #3)",
+    "duration": 45.1,
+    "note": "3 long takes / 45 s condensed to 7 shots / ~30 s. One creator using the product while the offer stays on screen. Structure only."
+  },
+  "formula": "mid-use reaction > better than the old one > I used to hate this > close-up of the product > one concrete result > throw out the old one > price + challenge; the itemized offer is on screen the whole time",
+  "why_it_works": "The offer never leaves the screen. While a real person reacts, the receipt does the math (a pile of crossed-out prices, one small total), so by the end the price feels like a no-brainer.",
+  "levers": {
+    "hook": "the first reaction line",
+    "visual": "split screen: person using it on the left, itemized receipt on the right",
+    "avatar": "a regular guy mid-routine",
+    "desire": "the chore stops being annoying",
+    "mechanism": "the one thing that makes it better than the old one",
+    "offer": "bundle value vs. one low price, free shipping"
+  },
+  "aspect": "4:5",
+  "layout": "receipt",
+  "video_width": 0.48,
+  "talking_engine": "talking-photo",
+  "slots": {
+    "PRODUCT": "product name",
+    "CREATOR": "who uses it, e.g. 'a young man with short hair'",
+    "PLACE": "where it's used, e.g. 'bathroom'",
+    "USE": "what he's doing with it, e.g. 'shaving his cheek'",
+    "REACTION": "the first reaction, e.g. 'smooth this is'",
+    "OLD": "the old option, plural",
+    "CHORE": "the task it makes better, e.g. 'shaving'",
+    "DETAIL_LINE": "a short line about the design, spoken",
+    "RESULT": "one concrete result, spoken",
+    "OLD_NICKNAME": "mean name for the old one",
+    "PRICE": "the deal price, spoken, e.g. 'five dollars'"
+  },
+  "defaults": {
+    "OLD_NICKNAME": "old {OLD}"
+  },
+  "voice": {
+    "voice_name": "cv-0006",
+    "style": "casual, a little amazed, talking while doing something"
+  },
+  "captions": {
+    "style": "box",
+    "position": "bottom",
+    "uppercase": false
+  },
+  "music": {
+    "prompt": "chill upbeat acoustic pop bed, bright and casual, background for a product ad, no vocals",
+    "volume": 0.08
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "role": "hook",
+      "type": "talking",
+      "duration": 3.5,
+      "ref_frame": "work/harrys/frames/01.jpg",
+      "use_ref": false,
+      "shot": "profile medium",
+      "camera": "static, phone propped up",
+      "keyframe_prompt": "Phone video still of {CREATOR} in a {PLACE}, {USE} with {PRODUCT}, side-on to the camera, natural light, casual UGC look",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "I can't believe how {REACTION}.",
+      "job": "Start mid-use with a genuine reaction. The receipt on the right starts selling from the first second."
+    },
+    {
+      "id": 2,
+      "role": "compare",
+      "type": "talking",
+      "duration": 3.0,
+      "ref_frame": "work/harrys/frames/01.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "static",
+      "keyframe_prompt": "The same man in the {PLACE} holding {PRODUCT}, turning toward the camera, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "It's just so much better than the {OLD} I always used.",
+      "job": "Anchor against the old option the viewer already owns."
+    },
+    {
+      "id": 3,
+      "role": "confession",
+      "type": "talking",
+      "duration": 4.0,
+      "ref_frame": "work/harrys/frames/02.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium close-up",
+      "camera": "static",
+      "keyframe_prompt": "Medium close-up of the same man in the {PLACE}, half smile, holding {PRODUCT}, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "I used to hate {CHORE}. I can't believe I didn't find {PRODUCT} sooner.",
+      "job": "Admit the old pain. The regret line makes switching feel overdue, not risky."
+    },
+    {
+      "id": 4,
+      "role": "detail",
+      "duration": 3.0,
+      "ref_frame": "work/harrys/frames/03.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "close-up",
+      "camera": "handheld",
+      "keyframe_prompt": "Close-up of the same man's hand holding {PRODUCT} toward the camera, label facing the camera, {PLACE} softly blurred behind",
+      "motion_prompt": "he turns the product slowly to show it off",
+      "on_screen_text": "",
+      "vo": "{DETAIL_LINE}",
+      "job": "Show the product up close. Quality you can see makes the low price feel like a steal."
+    },
+    {
+      "id": 5,
+      "role": "proof",
+      "type": "talking",
+      "duration": 3.0,
+      "ref_frame": "work/harrys/frames/01.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "static",
+      "keyframe_prompt": "The same man in the {PLACE}, {USE} with {PRODUCT}, pleased expression, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "{RESULT}",
+      "job": "One concrete result beats five adjectives."
+    },
+    {
+      "id": 6,
+      "role": "villain",
+      "type": "talking",
+      "duration": 3.0,
+      "ref_frame": "work/harrys/frames/02.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "static",
+      "keyframe_prompt": "The same man in the {PLACE} pointing at a dusty unbranded {OLD} on the counter, amused, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "Just get rid of your {OLD_NICKNAME}. There's no reason to use that.",
+      "job": "Give permission to throw out the old option."
+    },
+    {
+      "id": 7,
+      "role": "offer",
+      "type": "talking",
+      "duration": 4.0,
+      "ref_frame": "work/harrys/frames/03.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "static",
+      "keyframe_prompt": "The same man facing the camera in the {PLACE}, holding {PRODUCT}, friendly challenge in his expression",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "Try it yourself for just {PRICE}. Why haven't you tried this already?",
+      "job": "Price + challenge. The receipt already did the math, so the ask is small."
+    }
+  ],
+  "hooks": [
+    {
+      "keyframe_prompt": "Phone video still of {CREATOR} in a {PLACE}, holding {PRODUCT} up to the camera, shocked face",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "Why is nobody talking about this?"
+    },
+    {
+      "keyframe_prompt": "Phone video still of {CREATOR} in a {PLACE}, {USE} with {PRODUCT}, grinning",
+      "motion_prompt": "",
+      "on_screen_text": "",
+      "vo": "This cost me {PRICE} and it replaced everything in my drawer."
+    }
+  ]
+}

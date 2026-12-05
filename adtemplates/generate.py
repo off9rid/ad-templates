@@ -112,6 +112,9 @@ def keyframe_prompt(scene, aspect):
     if scene.get("uses_product", True):
         p += (" The product must look exactly like the product in the first image: same shape, colors, "
               "label and logo. Do not invent a different product.")
+    if scene.get("_cast"):
+        p += (f" The person must be exactly the same person as in the {scene['_cast']} image: same face, hair, "
+              "skin and build, same outfit unless the scene says otherwise.")
     if scene.get("_ref"):
         p += (" Use the last image only as a guide for camera angle, framing and lighting. Do not copy "
               "its people, brand, logos or text.")
@@ -169,6 +172,10 @@ class Run:
         if out.exists():
             return out
         images = [product_fp] if s.get("uses_product", True) else []
+        if s.get("same_person_as"):  # keep one creator across the whole ad
+            cast = self.out / f"{s['same_person_as']:02d}_frame.png"
+            images.append(mh.upload(cast))
+            s["_cast"] = "second" if len(images) == 2 else "first"
         if s["_ref"]:
             images.append(mh.upload(s["_ref"]))
         if not images:  # nothing to edit from, generate from text
@@ -186,7 +193,8 @@ class Run:
         return out
 
     def voiceover(self, s):
-        if s.get("type") == "talking" or not s["line"].strip():  # talking scenes speak inside the clip
+        photo = self.t.get("talking_engine") == "talking-photo"
+        if (s.get("type") == "talking" and not photo) or not s["line"].strip():  # ugc-ad talks inside the clip
             return None
         out = self.out / f"{s['id']:02d}_vo{s.get('_tag', '')}.mp3"
         if not out.exists():
@@ -200,6 +208,17 @@ class Run:
     def clip(self, s, frame):
         out = self.out / f"{s['id']:02d}_clip{s.get('_tag', '')}.mp4"
         if out.exists():
+            return out
+        if s.get("type") == "talking" and self.t.get("talking_engine") == "talking-photo":
+            # same voice as the rest of the ad: animate the still to speak the recorded line
+            vo = self.out / f"{s['id']:02d}_vo{s.get('_tag', '')}.mp3"
+            body = {"name": f"{self.out.name} s{s['id']} talk", "start_seconds": 0, "end_seconds": round(length(vo), 2),
+                    "resolution": "720p", "assets": {"image_file_path": mh.upload(frame), "audio_file_path": mh.upload(vo)},
+                    "style": {"generation_mode": "realistic",
+                              "prompt": s["motion"] or "speaking naturally and warmly to the camera, small hand gestures"}}
+            _, c = mh.run("video", "/ai-talking-photo", body, out)
+            self.cost(f"s{s['id']} talking", c)
+            self.log(f"  scene {s['id']}: talking clip done")
             return out
         if s.get("type") == "talking":
             # a person on camera saying the line, lips synced (Magic Hour AI UGC ad)
@@ -286,23 +305,89 @@ class Run:
                         "-vf", f"format=rgba,geq=r=255:g=255:b=255:a='{a}'", "-frames:v", "1", str(mask)], check=True)
         return card, mask, box
 
+    def receipt(self, w, h):
+        """Offer panel down the right side: itemized prices crossed out, the deal total, a button.
+        The video plays on the left. Returns the panel image and the video's box."""
+        o = self.brief.get("offer", {})
+        vw = int(w * self.t.get("video_width", 0.48)) // 2 * 2
+        px, pw = vw, w - vw
+        m = int(pw * 0.07)
+        fs = int(w * 0.03)
+        rh = int(fs * 2.1)
+        def build(y0):
+            draw, y = [], y0
+            def text(t, x, yy, size, color="0x1F2D3A", font=FONT_BOLD):
+                t = str(t).replace("\\", "").replace("'", "’").replace(":", "\\:").replace("%", "\\%")
+                draw.append(f"drawtext=fontfile='{font}':text='{t}':fontsize={size}:fontcolor={color}:x={x}:y={yy}")
+            def row(name, price, strike=True):
+                draw.append(f"drawbox=x={px + m}:y={y}:w={pw - 2 * m}:h={rh}:color=white:t=fill,"
+                            f"drawbox=x={px + m}:y={y}:w={pw - 2 * m}:h={rh}:color=0x1F2D3A:t=2")
+                text(name, px + m + fs // 2, y + (rh - fs) // 2, fs, font=FONT_PLAIN)
+                pxr = px + pw - m - fs // 2 - int(len(price) * fs * 0.56)
+                text(price, pxr, y + (rh - fs) // 2, fs, "0x6B7780", FONT_PLAIN)
+                if strike:
+                    draw.append(f"drawbox=x={pxr}:y={y + rh // 2}:w={int(len(price) * fs * 0.56)}:h=2:color=0x6B7780:t=fill")
+            text(o.get("brand", self.slots.get("PRODUCT", "")).upper(), px + m, y, int(fs * 1.9), "0x1F3B4D", FONT)
+            y += int(fs * 3.4)
+            for name, price in o.get("items", []):
+                row(name, price); y += int(rh * 1.3)
+            if o.get("free"):
+                y += int(rh * 0.2)
+                draw.append(f"drawbox=x={px + pw // 2 - fs * 2}:y={y}:w={fs * 4}:h={int(fs * 1.6)}:color=0x1F3B4D:t=fill")
+                text("FREE", px + pw // 2 - int(fs * 1.25), y + int(fs * 0.3), fs, "white")
+                y += int(fs * 2.4)
+                for name, price in o["free"]:
+                    row(name, price); y += int(rh * 1.3)
+            y += int(rh * 0.5)
+            for label, val, was in [("Subtotal", o.get("total", ""), o.get("was", "")),
+                                    ("Shipping", o.get("shipping", ""), "")]:
+                draw.append(f"drawbox=x={px + m}:y={y}:w={pw - 2 * m}:h={rh}:color=white:t=fill,"
+                            f"drawbox=x={px + m}:y={y}:w={pw - 2 * m}:h={rh}:color=0x1F2D3A:t=2")
+                text(label, px + m + fs // 2, y + (rh - fs) // 2, fs)
+                val_s = f"{val}  {was}".strip()
+                vx = px + pw - m - fs // 2 - int(len(val_s) * fs * 0.64)
+                text(val, vx, y + (rh - fs) // 2, fs)
+                if was:
+                    wx = vx + int((len(val) + 2) * fs * 0.64)
+                    text(was, wx, y + (rh - fs) // 2, fs, "0x6B7780", FONT_PLAIN)
+                    draw.append(f"drawbox=x={wx}:y={y + rh // 2}:w={int(len(was) * fs * 0.56)}:h=2:color=0x6B7780:t=fill")
+                y += rh
+            y += int(rh * 0.9)
+            bw, bh = int(pw * 0.62), int(rh * 1.05)
+            draw.append(f"drawbox=x={px + (pw - bw) // 2}:y={y}:w={bw}:h={bh}:color={o.get('button_color', '0xC8432B')}:t=fill")
+            btn = o.get("button", "SHOP NOW")
+            text(btn, px + (pw - int(len(btn) * fs * 0.62)) // 2, y + (bh - fs) // 2, fs, "white")
+            return draw, y + bh
+        _, end = build(0)
+        draw, _ = build(max(0, (h - end) // 2))  # center the receipt vertically
+        panel = self.out / "panel.png"
+        vf = f"drawbox=x={px}:y=0:w={pw}:h={h}:color={o.get('background', '0xDCE3E6')}:t=fill," + ",".join(draw)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=black:s={w}x{h}", "-vf", vf,
+                        "-frames:v", "1", str(panel)], check=True)
+        return panel, (0, 0, vw, h)
+
     def overlays(self, s, w, h):
         """Captions, sticker and disclaimer, drawn onto a w x h picture."""
         vf = []
         if s["text"]:
             tf = self.out / f"{s['id']:02d}_text.txt"
-            cap = self.t["captions"]
-            boxed = cap.get("style") == "box"
+            cap = {**self.t["captions"], **self.brief.get("captions", {})}
+            boxed = cap.get("style") in ("box", "highlight")
             txt = s["text"].upper() if cap.get("uppercase", True) else s["text"]
-            tf.write_text(wrap(txt, 26 if boxed else 16))
+            base = max(w, h * 0.6)  # narrow video columns still get readable text
+            fs = int(base * (0.075 if not boxed else 0.05 if cap.get("style") == "highlight" else 0.048))
+            tf.write_text(wrap(txt, max(12, int(w * 0.86 / (fs * 0.56)))))
             y = TEXT_Y.get(cap.get("position", "center"), 0.42)
-            if boxed:  # small white text on a dark see-through box
-                fs = int(w * 0.048)
+            if cap.get("style") == "highlight":  # brand-colored bold text on a white box
+                vf.append(f"drawtext=fontfile='{FONT_BOLD}':textfile='{tf}':fontsize={fs}:"
+                          f"fontcolor={cap.get('color', '0x8B1A4A')}:box=1:boxcolor=white@0.95:"
+                          f"boxborderw={fs // 3}:line_spacing={fs // 3}:"
+                          f"text_align=center:x=(w-text_w)/2:y=h*{y}-text_h/2")
+            elif boxed:  # small white text on a dark see-through box
                 vf.append(f"drawtext=fontfile='{FONT_BOLD}':textfile='{tf}':fontsize={fs}:fontcolor=white:"
                           f"box=1:boxcolor=black@0.55:boxborderw={fs // 2}:line_spacing={fs // 4}:"
                           f"text_align=center:x=(w-text_w)/2:y=h*{y}-text_h/2")
             else:  # big bold outlined text
-                fs = int(w * 0.075)
                 vf.append(f"drawtext=fontfile='{FONT}':textfile='{tf}':fontsize={fs}:fontcolor=white:"
                           f"borderw={max(4, fs // 10)}:bordercolor=black:line_spacing={fs // 5}:"
                           f"text_align=center:x=(w-text_w)/2:y=h*{y}-text_h/2")
@@ -324,6 +409,8 @@ class Run:
 
     # ---- assembly ----------------------------------------------------------
     def render_scene(self, s, clip):
+        if self.t.get("layout") == "receipt":
+            return self.render_panel_scene(s, clip)
         if self.t.get("layout") == "tweet":
             return self.render_tweet_scene(s, clip)
         return self.render_plain_scene(s, clip)
@@ -340,6 +427,17 @@ class Run:
                         "-loop", "1", "-i", str(mask), "-filter_complex", fc, "-map", "[v]",
                         "-t", f"{s['final']:.3f}", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
                         "-pix_fmt", "yuv420p", str(out)], check=True)
+        return out
+
+    def render_panel_scene(self, s, clip):
+        panel, (x, y, bw, bh) = self._panel
+        out = self.out / f"{s['id']:02d}_final{s.get('_tag', '')}.mp4"
+        media = ",".join([f"scale={bw}:{bh}:force_original_aspect_ratio=increase", f"crop={bw}:{bh}", "fps=30",
+                          "setsar=1", *self.overlays(s, bw, bh)])
+        fc = f"[1:v]{media}[m];[0:v][m]overlay={x}:{y}:shortest=1,fps=30,format=yuv420p[v]"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(panel), "-ss", f"{s.get('_ss', 0):.3f}",
+                        "-i", str(clip), "-filter_complex", fc, "-map", "[v]", "-t", f"{s['final']:.3f}", "-an",
+                        "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", str(out)], check=True)
         return out
 
     def render_plain_scene(self, s, clip):
@@ -373,7 +471,7 @@ class Run:
             if vo:
                 inputs += ["-i", str(vo)]
                 i = len(inputs) // 2 - 1
-                ms = int(t * 1000) + (0 if s.get("type") == "talking" else 80)
+                ms = int(t * 1000) + (0 if s.get("type") == "talking" else 80)  # lips are synced from 0
                 filters.append(f"[{i}:a]adelay={ms}|{ms},volume=1.0[v{i}]")
                 mix.append(f"[v{i}]")
             t += s["final"]
@@ -418,17 +516,26 @@ class Run:
         self.log(f"Making {len(self.scenes)} scenes -> {self.out}")
         product_fp = mh.upload(self.product)
         with cf.ThreadPoolExecutor(8) as ex:
-            frames = list(ex.map(lambda s: self.keyframe(s, product_fp), self.scenes))
+            # scenes that reuse another scene's person wait for that frame first
+            first = [sc for sc in self.scenes if not sc.get("same_person_as")]
+            done = dict(zip([sc["id"] for sc in first], ex.map(lambda sc: self.keyframe(sc, product_fp), first)))
+            rest = [sc for sc in self.scenes if sc.get("same_person_as")]
+            done.update(zip([sc["id"] for sc in rest], ex.map(lambda sc: self.keyframe(sc, product_fp), rest)))
+            frames = [done[sc["id"]] for sc in self.scenes]
             vos = list(ex.map(self.voiceover, self.scenes))
         if self.t.get("layout") == "tweet":
             w, h = SIZE.get(self.aspect, (1080, 1920))
             self._card = self.card(w, h, self.avatar(frames[0]))
+        if self.t.get("layout") == "receipt":
+            w, h = SIZE.get(self.aspect, (1080, 1920))
+            self._panel = self.receipt(w, h)
         if self.args.frames_only:
             self.log(f"Frames and voiceovers are in {self.out}. Delete any frame you don't like and run again.")
             return
         # a scene stretches if its new voiceover line runs longer than the original shot
+        photo = self.t.get("talking_engine") == "talking-photo"
         for s, vo in zip(self.scenes, vos):
-            if s.get("type") == "talking":  # rough speaking time, ~2.6 words a second
+            if s.get("type") == "talking" and not photo:  # rough speaking time, ~2.6 words a second
                 s["final"] = max(s["duration"], len(s["line"].split()) / 2.6 + 0.6)
             else:
                 s["final"] = max(s["duration"], length(vo) + 0.25) if vo else s["duration"]
@@ -438,7 +545,7 @@ class Run:
             clips = list(ex.map(lambda sf: self.clip(*sf), zip(self.scenes, frames)))
             music = fut_music.result()
         for i, (s, c) in enumerate(zip(self.scenes, clips)):
-            if s.get("type") == "talking":  # keep the full spoken line, use the clip's own audio
+            if s.get("type") == "talking" and not photo:  # keep the full spoken line, use the clip's own audio
                 s["_ss"] = speech_start(c)  # cut the dead air before and after the line
                 s["final"] = min(length(c), speech_end(c) + 0.35) - s["_ss"]
                 wav = self.out / f"{s['id']:02d}_talk{s.get('_tag', '')}.wav"
@@ -472,6 +579,8 @@ def main(argv=None):
     ap.add_argument("--no-ref", action="store_true", help="don't use the original ad's frames as framing guides")
     ap.add_argument("--hook", type=int, default=0,
                     help="use hook variant N from the template; only the opening scene is remade")
+    ap.add_argument("--all-hooks", action="store_true",
+                    help="make the main ad plus every hook variant; the body is made once and reused")
     ap.add_argument("--dry-run", action="store_true", help="print the filled-in prompts, spend nothing")
     ap.add_argument("--frames-only", action="store_true",
                     help="stop after the still frames and voiceovers so you can check them before paying for video")
@@ -482,7 +591,9 @@ def main(argv=None):
                for m in re.findall(r"\{([A-Z_]+)\}", s.get(f) or "")} - set(brief["slots"]) - set(template.get("defaults", {}))
     if missing:
         sys.exit(f"brief.json is missing slots: {', '.join(sorted(missing))}")
-    Run(template, brief, a).go()
+    for hook in ([0, *range(1, len(template.get("hooks", [])) + 1)] if a.all_hooks else [a.hook]):
+        a.hook = hook
+        Run(template, brief, a).go()
 
 
 if __name__ == "__main__":

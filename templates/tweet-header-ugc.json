@@ -8,6 +8,14 @@
   },
   "formula": "tweet-style header that frames the whole ad > reaction hook > the old option is gross > old option gets destroyed > product reveal > nice-to-have > real-person testimonial > offer",
   "why_it_works": "The white tweet bar makes it look like a post, not an ad, so people read it. Then it trashes the thing you already use before it shows the new thing, and a regular person backs it up.",
+  "levers": {
+    "hook": "the tweet text + the opening person's line (swap with --hook N)",
+    "visual": "tweet card around UGC footage; destroy-the-old-option gag",
+    "avatar": "the opening person is the buyer's partner, not the buyer",
+    "desire": "smell/feel good enough that someone else notices",
+    "mechanism": "what's NOT in it versus the old option",
+    "offer": "single call to action at the end"
+  },
   "aspect": "4:5",
   "layout": "tweet",
   "media_aspect": "1:1",
@@ -32,7 +40,8 @@
     "SETTING": "a backdrop that shows off the nice extra, e.g. 'warm beach sand next to a split coconut'",
     "PROOF_SHOT": "one sentence: a real person using {PRODUCT} the way it's meant to be used",
     "OFFER_VO": "the offer as it should be spoken, if it differs from the on-screen text",
-    "STICKER": "short orange call-to-action tag, e.g. 'Find your scent'"
+    "STICKER": "short orange call-to-action tag, e.g. 'Find your scent'",
+    "PROOF_MOTION": "what the person does in the proof shot, physical and short; say what must NOT happen if the model tends to add it"
   },
   "voice": {
     "voice_name": "cv-0006",
@@ -61,7 +70,8 @@
       "on_screen_text": "",
       "vo": "{HOOK_LINE}",
       "use_ref": false,
-      "type": "talking"
+      "type": "talking",
+      "job": "Stop the scroll. It looks like a post from a regular person, not an ad, and the claim is cheeky enough to read twice."
     },
     {
       "id": 2,
@@ -75,7 +85,8 @@
       "motion_prompt": "slow drift closer, crumbs and residue flake off",
       "on_screen_text": "Most {OLD} are garbage",
       "vo": "Most {OLD} are garbage. {PAIN}.",
-      "use_ref": true
+      "use_ref": true,
+      "job": "Name the pain in the buyer's words. Everyone owns the old option, so everyone feels this."
     },
     {
       "id": 3,
@@ -89,7 +100,8 @@
       "motion_prompt": "the car tire rolls forward and crushes it, debris bursts out",
       "on_screen_text": "Give your old {OLD_NICKNAME} the boot",
       "vo": "So give your old {OLD_NICKNAME} the boot.",
-      "use_ref": true
+      "use_ref": true,
+      "job": "Agitate, but make it fun. The enemy is the old category, never a named competitor, and destroying it gives permission to switch."
     },
     {
       "id": 4,
@@ -103,7 +115,8 @@
       "motion_prompt": "slow smooth push-in toward the product, light glints across it",
       "on_screen_text": "and try {PRODUCT}",
       "vo": "And try {PRODUCT}.",
-      "use_ref": false
+      "use_ref": false,
+      "job": "The solution. One clean shot of the product right after the enemy is gone."
     },
     {
       "id": 5,
@@ -118,7 +131,8 @@
       "on_screen_text": "{BENEFIT}",
       "vo": "{BENEFIT}.",
       "use_ref": false,
-      "sticker": "{STICKER}"
+      "sticker": "{STICKER}",
+      "job": "Desire. A sensory reason to want it (scent, look, feel), not a feature list."
     },
     {
       "id": 6,
@@ -133,7 +147,8 @@
       "motion_prompt": "",
       "on_screen_text": "",
       "vo": "{TESTIMONIAL}",
-      "use_ref": false
+      "use_ref": false,
+      "job": "Social proof from a peer. Answers 'does it actually work?' in a voice that isn't the brand's."
     },
     {
       "id": 7,
@@ -144,10 +159,11 @@
       "camera": "slow push-in",
       "uses_product": true,
       "keyframe_prompt": "{PROOF_SHOT}",
-      "motion_prompt": "he uses the product naturally and smiles, gentle camera push-in",
+      "motion_prompt": "{PROOF_MOTION}",
       "on_screen_text": "{PROOF}",
       "vo": "{PROOF}",
-      "use_ref": false
+      "use_ref": false,
+      "job": "Handle the objection. A quick, checkable claim (ingredients, durability) that removes the last doubt."
     },
     {
       "id": 8,
@@ -162,7 +178,8 @@
       "on_screen_text": "{OFFER}",
       "vo": "{OFFER_VO}.",
       "use_ref": false,
-      "sticker": "{STICKER}"
+      "sticker": "{STICKER}",
+      "job": "Offer and call to action. Tell them exactly where to go."
     }
   ],
   "hooks": [
@@ -193,7 +210,8 @@
     "OFFER_VO": "{OFFER}",
     "STICKER": "",
     "SETTING": "bright green moss and smooth pebbles outdoors, fresh natural light, dewy",
-    "PROOF_SHOT": "A fit man in a bright {PLACE} happily using {PRODUCT} the way it is meant to be used, candid lifestyle photo"
+    "PROOF_SHOT": "A fit man in a bright {PLACE} happily using {PRODUCT} the way it is meant to be used, candid lifestyle photo",
+    "PROOF_MOTION": "he uses the product naturally, then looks at the camera and smiles, his face stays visible, gentle camera push-in"
   },
   "disclaimer": ""
 }

@@ -1,0 +1,22 @@
+{
+  "product_image": "product.png",
+  "look": "a seamless wireless bra in deep plum with thin black side panels",
+  "voice_name": "cv-0006",
+  "captions": {
+    "color": "0x6A2C70"
+  },
+  "slots": {
+    "PRODUCT": "Lune",
+    "PRODUCT_TYPE": "bra",
+    "CREATOR": "a friendly woman in her late 20s with long wavy brown hair",
+    "DETAIL": "the panels on the side",
+    "FUNCTION": "actually holds everything in place",
+    "PAIN": "my straps slip off all day",
+    "PAIN_DEMO": "The same woman in a black tank top pulling a slipping strap back onto her shoulder, annoyed, bright living room",
+    "AGITATE": "And underwire? It jabs you every time you bend over.",
+    "SOLUTION": "This one has no wire at all, and the straps stay put.",
+    "FEATURE": "And in the back you can unclip it and criss-cross the straps.",
+    "FEATURE_DEMO": "Close-up from behind of the same woman's hands unclipping the straps of {PRODUCT} and crossing them",
+    "CTA": "Take the two-minute fit quiz and you're done."
+  }
+}

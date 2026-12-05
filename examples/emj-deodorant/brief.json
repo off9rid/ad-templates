@@ -14,14 +14,15 @@
     "OLD": "drugstore deodorants",
     "OLD_ITEM": "generic grey gel deodorant stick",
     "OLD_NICKNAME": "chemical stick",
-    "PAIN": "They leave white marks on your shirts and smell like a chemistry lab",
+    "PAIN": "They leave white marks and smell like chemicals",
     "BENEFIT": "Coconut vanilla, zero aluminum",
     "SETTING": "warm golden beach sand next to a split-open coconut and a few vanilla pods, soft sunset light",
     "TESTIMONIAL": "My old deodorant is going straight in the trash. This smells like a beach vacation, and it doesn't smell fake at all.",
     "PROOF": "No aluminum. No parabens. No dyes.",
-    "PROOF_SHOT": "A fit shirtless man in a bright bathroom right after a shower, one arm raised, applying {PRODUCT} to his underarm, relaxed smile, candid lifestyle photo",
+    "PROOF_SHOT": "A fit man in a bright, dry bathroom, fully dry skin, pulling a clean black t-shirt down over his chest, {PRODUCT} standing on the counter in the foreground with its label facing the camera, clean dry mirror, no water droplets anywhere, candid lifestyle photo",
     "OFFER": "Get yours at everymanjack.com",
     "OFFER_VO": "Grab a stick at every man jack dot com",
-    "STICKER": "Find your scent"
+    "STICKER": "Find your scent",
+    "PROOF_MOTION": "he pulls the black t-shirt all the way down, the shirt stays plain solid black with no specks or marks, then he looks at the camera and smiles, the product stays still on the counter, no particles, gentle camera push-in"
   }
 }

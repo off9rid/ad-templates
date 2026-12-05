@@ -35,8 +35,11 @@ How to fill each field:
   - `motion_prompt`: what moves during the shot. Short and physical.
   - `on_screen_text` and `vo`: keep the original's structure and rhythm, swap the specifics for slots.
     "Your armpits smell like a crime scene" becomes "Your {PAIN} is a crime scene".
+  - `job`: one or two sentences on what this beat does in the sale, e.g. "Name the pain in the buyer's words."
+  - `same_person_as`: the scene id whose person should appear again (one creator across the ad).
   - `uses_product`: false for scenes with no product in them (a person reacting, a problem shot).
   - Merge scenes shorter than about 0.8 s into a neighbour unless the fast cut IS the hook.
+- `levers`: hook, visual, avatar, desire, mechanism, offer. One line each on what this ad uses.
 - `hooks`: 3 to 5 alternative opening scenes in the same object shape (`keyframe_prompt`,
   `motion_prompt`, `on_screen_text`, `vo`). Each uses a different hook type: question, bold claim,
   pattern break, "POV", problem callout.
@@ -68,5 +71,10 @@ Delete bad frames, fix the prompt, and run `--frames-only` again before paying f
 ./adt make templates/<name>.json path/to/brief.json --hook 2     # only re-makes the opening
 ./adt compare work/<name>/ad.mp4 out/<name>-<product>/final.mp4
 ```
+
+Then `./adt explain templates/<name>.json --made out/<name>-<product>` for the breakdown page.
+
+Known model habits: deodorant being applied comes out with white streaks or foam, and water
+droplets in a still turn into flying specks. Show the result instead (a clean shirt), keep stills dry.
 
 Output: `out/<name>-<product>/final.mp4`, `brief.md` (a shootable creative brief), `run.json`.

@@ -32,11 +32,15 @@ cat examples/flow-bottle/brief.json
 #    look at out/.../NN_frame.png, delete any you don't like, run --frames-only again
 ./adt make templates/tweet-header-ugc.json examples/flow-bottle/brief.json
 
-# 5. try another hook (only the first shot is remade)
+# 5. try another hook (only the first shot is remade), or make every hook at once
 ./adt make templates/tweet-header-ugc.json examples/flow-bottle/brief.json --hook 2
+./adt make templates/tweet-header-ugc.json examples/flow-bottle/brief.json --all-hooks
 
 # 6. original next to yours
 ./adt compare work/my-ad/ad.mp4 out/tweet-header-ugc-flow-bottle/final.mp4
+
+# 7. the breakdown page: every beat, its timing, the job it does in the sale, what to test
+./adt explain templates/tweet-header-ugc.json --made out/tweet-header-ugc-flow-bottle
 ```
 
 Stills are cheap and video is not, so `--frames-only` lets you fix a bad shot before paying to animate it. Finished pieces are reused on the next run.
@@ -47,9 +51,15 @@ Every run also writes `brief.md`, a plain shot list you can hand to an editor.
 
 | Template | Built from | Formula |
 |---|---|---|
-| `tweet-header-ugc` | Dr. Squatch deodorant ad | tweet bar hook > old option is gross > old option gets destroyed > reveal > testimonial > offer |
+| `tweet-header-ugc` | Dr. Squatch deodorant ad | tweet card hook > old option is gross > old option gets destroyed > reveal > testimonial > proof > offer |
+| `ugc-review-demo` | Honeylove bra ad | "I love this" > show the detail > the thing I hate > act out the pain > the fix > second feature > verdict > easy to buy |
+| `receipt-split` | Harry's razor ad | one person using it on the left, an itemized offer (crossed-out prices, one small total) on the right the whole time |
 
-A template can set `"layout": "tweet"`: the ad becomes a white post card (avatar, name, handle, the tweet) with the video inside it, which is what made the original read like a post instead of an ad. Slots can have `defaults`, so older briefs keep working when a template grows.
+Every scene has a `job`: what that beat does in the sale (stop the scroll, name the problem, show the fix, prove it, ask). Every template has `levers`: the hook, visual, avatar, desire, mechanism and offer, so each variant changes one thing and a winner tells you why it won.
+
+Layouts: `"layout": "tweet"` wraps the video in a white post card (avatar, name, handle, the tweet), which is what made the Dr. Squatch ad read like a post. `"layout": "receipt"` puts the offer panel next to the video. Caption styles: `box`, `highlight` (brand-colored text on white) or big outlined text.
+
+`"same_person_as": 1` on a scene keeps the person from scene 1, so one creator carries the whole ad. `"talking_engine": "talking-photo"` makes the on-camera lines with the same voice as the voiceover. Slots can have `defaults`, so older briefs keep working when a template grows.
 
 Templates hold structure only. No brand footage, logos or scripts are copied into this repo.
 

@@ -1,0 +1,44 @@
+{
+  "product_image": "product.png",
+  "look": "a matte green razor handle with a chrome head",
+  "offer": {
+    "brand": "Brisk",
+    "items": [
+      [
+        "Razor handle",
+        "$12"
+      ],
+      [
+        "Shave gel",
+        "$5"
+      ],
+      [
+        "Travel cover",
+        "$3"
+      ]
+    ],
+    "free": [
+      [
+        "Aftershave balm",
+        "$6"
+      ]
+    ],
+    "total": "$5",
+    "was": "$26",
+    "shipping": "FREE",
+    "button": "CLAIM OFFER"
+  },
+  "slots": {
+    "PRODUCT": "Brisk",
+    "CREATOR": "a young man with short dark hair and light stubble",
+    "PLACE": "bathroom",
+    "USE": "shaving his cheek",
+    "REACTION": "smooth this is",
+    "OLD": "cheap plastic razors",
+    "CHORE": "shaving",
+    "DETAIL_LINE": "And the grip is actually heavy, it doesn't slip at all.",
+    "RESULT": "Not a single nick. Not one.",
+    "OLD_NICKNAME": "dusty old razor",
+    "PRICE": "five bucks"
+  }
+}

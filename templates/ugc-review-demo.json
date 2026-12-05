@@ -1,0 +1,216 @@
+{
+  "name": "ugc-review-demo",
+  "source": {
+    "brand": "Honeylove (wireless bra)",
+    "url": "https://x.com/sourfraser (AD BREAKDOWN #15)",
+    "duration": 54.5,
+    "note": "15 shots / 54 s condensed to 9 shots / ~35 s. One creator, every claim shown on camera. Structure only."
+  },
+  "formula": "love-it hook > show the detail > it works too > the thing I hate > act out the pain > how this fixes it > second feature, shown > verdict > make buying easy",
+  "why_it_works": "It plays like a friend's honest review. Every claim is shown with her hands, and the pain is acted out so the viewer feels it before the fix arrives.",
+  "levers": {
+    "hook": "the opening verdict line",
+    "visual": "one creator at home, close-ups of the product in her hands",
+    "avatar": "a regular customer who uses it daily",
+    "desire": "looks good AND works",
+    "mechanism": "the one design choice that removes the pain",
+    "offer": "how easy it is to pick the right one"
+  },
+  "aspect": "4:5",
+  "talking_engine": "talking-photo",
+  "slots": {
+    "PRODUCT": "product name",
+    "PRODUCT_TYPE": "what it is, short, e.g. 'bra', 'water bottle'",
+    "CREATOR": "who reviews it, e.g. 'a friendly woman in her late 20s with long brown hair'",
+    "HOME": "where she films, e.g. 'bright living room'",
+    "DETAIL": "the nicest visual detail, e.g. 'the stitching on the side'",
+    "FUNCTION": "what that detail does, e.g. 'actually holds everything in place'",
+    "PAIN": "the exact annoyance with the old option, in her words",
+    "PAIN_DEMO": "one sentence: her acting out that annoyance with an old, unbranded one",
+    "AGITATE": "a second line that makes the pain worse, spoken",
+    "SOLUTION": "how this product removes the pain, spoken",
+    "FEATURE": "a second feature, spoken",
+    "FEATURE_DEMO": "one sentence: her hands showing that feature on {PRODUCT}",
+    "CTA": "the easy-to-buy line, spoken"
+  },
+  "defaults": {
+    "HOME": "bright living room"
+  },
+  "voice": {
+    "voice_name": "cv-0006",
+    "style": "warm, chatty, genuinely excited; pick a voice that matches the creator"
+  },
+  "captions": {
+    "style": "highlight",
+    "position": "bottom",
+    "uppercase": false,
+    "color": "0x8B1A4A"
+  },
+  "music": {
+    "prompt": "soft upbeat lo-fi pop bed, warm and light, background for a casual product review, no vocals",
+    "volume": 0.08
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "role": "hook",
+      "type": "talking",
+      "duration": 3.5,
+      "ref_frame": "work/honeylove/frames/01.jpg",
+      "use_ref": false,
+      "shot": "selfie medium",
+      "camera": "handheld",
+      "keyframe_prompt": "Phone selfie still of {CREATOR} in her {HOME}, holding {PRODUCT} up toward the camera, big genuine smile, mid-sentence, natural window light, casual UGC look",
+      "motion_prompt": "talking excitedly to the camera, lifting the product a little",
+      "on_screen_text": "\"I LOVE this {PRODUCT_TYPE}!\"",
+      "vo": "I love this {PRODUCT_TYPE}!",
+      "job": "Open on the verdict. Leading with 'I love this' signals a real review, so people keep watching to hear why."
+    },
+    {
+      "id": 2,
+      "role": "detail",
+      "duration": 2.2,
+      "ref_frame": "work/honeylove/frames/02.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "extreme close-up",
+      "camera": "handheld",
+      "keyframe_prompt": "Close-up of her hand pointing at {DETAIL} on {PRODUCT}, soft natural light, shallow depth of field",
+      "motion_prompt": "her finger traces the detail, slight handheld drift",
+      "on_screen_text": "I mean, LOOK at {DETAIL}",
+      "vo": "I mean, look at {DETAIL}.",
+      "job": "Prove 'I love it' with eyes. A close-up makes the product feel real and well made."
+    },
+    {
+      "id": 3,
+      "role": "function",
+      "type": "talking",
+      "duration": 2.5,
+      "ref_frame": "work/honeylove/frames/03.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "handheld",
+      "keyframe_prompt": "Medium shot of the same woman in her {HOME} gesturing at {PRODUCT}, mid-sentence, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "The fact that it {FUNCTION} is AWESOME.",
+      "vo": "And the fact that it {FUNCTION} is awesome.",
+      "job": "Turn looks into use. Pretty is nice, working is the reason to buy."
+    },
+    {
+      "id": 4,
+      "role": "pain",
+      "type": "talking",
+      "duration": 3.0,
+      "ref_frame": "work/honeylove/frames/04.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "close-up",
+      "camera": "handheld",
+      "keyframe_prompt": "Close-up of the same woman leaning toward the camera with an annoyed, knowing expression, {HOME}, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "I absolutely HATE when {PAIN}",
+      "vo": "I absolutely hate when {PAIN}.",
+      "job": "Name the exact annoyance in the buyer's own words. This is the line viewers nod at."
+    },
+    {
+      "id": 5,
+      "role": "agitate",
+      "duration": 3.2,
+      "ref_frame": "work/honeylove/frames/05.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "uses_product": false,
+      "shot": "medium",
+      "camera": "handheld",
+      "keyframe_prompt": "{PAIN_DEMO}",
+      "motion_prompt": "she acts out the annoyance, frustrated, then shakes her head",
+      "on_screen_text": "{AGITATE}",
+      "vo": "{AGITATE}",
+      "job": "Make the pain physical. Seeing it is worse than hearing it, so the fix lands harder."
+    },
+    {
+      "id": 6,
+      "role": "solution",
+      "type": "talking",
+      "duration": 3.5,
+      "ref_frame": "work/honeylove/frames/06.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "handheld",
+      "keyframe_prompt": "Medium shot of the same woman with {PRODUCT}, relieved smile, {HOME}, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "{SOLUTION}",
+      "vo": "{SOLUTION}",
+      "job": "Pay off the pain directly, right after it was felt."
+    },
+    {
+      "id": 7,
+      "role": "feature",
+      "duration": 3.0,
+      "ref_frame": "work/honeylove/frames/11.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "close-up",
+      "camera": "handheld",
+      "keyframe_prompt": "{FEATURE_DEMO}",
+      "motion_prompt": "her hands demonstrate the feature slowly and clearly",
+      "on_screen_text": "{FEATURE}",
+      "vo": "{FEATURE}",
+      "job": "A second reason to buy, shown hands-on, for viewers the first reason didn't hook."
+    },
+    {
+      "id": 8,
+      "role": "verdict",
+      "type": "talking",
+      "duration": 2.5,
+      "ref_frame": "work/honeylove/frames/13.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "handheld",
+      "keyframe_prompt": "Medium shot of the same woman holding {PRODUCT}, confident nod, {HOME}, natural light",
+      "motion_prompt": "",
+      "on_screen_text": "This {PRODUCT_TYPE} is an all-around winner.",
+      "vo": "Honestly, this {PRODUCT_TYPE} is an all-around winner.",
+      "job": "Restate the verdict so late joiners get the point."
+    },
+    {
+      "id": 9,
+      "role": "cta",
+      "type": "talking",
+      "duration": 3.5,
+      "ref_frame": "work/honeylove/frames/14.jpg",
+      "use_ref": false,
+      "same_person_as": 1,
+      "shot": "medium",
+      "camera": "handheld",
+      "keyframe_prompt": "Medium shot of the same woman smiling at the camera, pointing down toward the bottom of the screen, {HOME}",
+      "motion_prompt": "",
+      "on_screen_text": "{CTA}",
+      "vo": "{CTA}",
+      "job": "Remove the last objection (which one? where?) and make buying feel easy."
+    }
+  ],
+  "hooks": [
+    {
+      "keyframe_prompt": "Phone selfie still of {CREATOR} in her {HOME}, holding {PRODUCT}, eyebrows raised like she's sharing a secret",
+      "motion_prompt": "",
+      "on_screen_text": "Why did nobody tell me about this?",
+      "vo": "Okay, why did nobody tell me about this {PRODUCT_TYPE}?"
+    },
+    {
+      "keyframe_prompt": "Phone selfie still of {CREATOR} in her {HOME}, holding {PRODUCT} next to her face, serious face",
+      "motion_prompt": "",
+      "on_screen_text": "I tested it for 30 days",
+      "vo": "I used this {PRODUCT_TYPE} every day for a month. Here's the truth."
+    },
+    {
+      "keyframe_prompt": "Phone selfie still of {CREATOR} in her {HOME}, holding {PRODUCT}, slightly annoyed expression",
+      "motion_prompt": "",
+      "on_screen_text": "If you hate when {PAIN}, watch this",
+      "vo": "If you hate when {PAIN}, watch this."
+    }
+  ]
+}
