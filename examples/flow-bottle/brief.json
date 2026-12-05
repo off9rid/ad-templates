@@ -3,10 +3,21 @@
   "slots": {
     "HEADER": "If my gym crush drinks from this I'm proposing",
     "PRODUCT": "Flow Bottle",
-    "OLD": "plastic water bottle",
+    "OLD": "plastic water bottles",
     "PAIN": "It's warm in ten minutes and tastes like plastic",
     "BENEFIT": "Keeps ice for 24 hours",
     "TESTIMONIAL": "Honestly, it keeps my water cold all day. I take it everywhere.",
-    "OFFER": "Get yours with free shipping today"
-  }
+    "OFFER": "Get yours with free shipping today",
+    "PLACE": "gym",
+    "PROOF": "BPA-free. Dishwasher safe.",
+    "OLD_ITEM": "crumpled cheap plastic water bottle",
+    "OLD_NICKNAME": "sweaty plastic bottle",
+    "HOOK_LINE": "Okay, if my boyfriend drank out of this, I would never leave him alone."
+  },
+  "look": "a sage green matte insulated water bottle with a steel cap, a black carry loop on top and FLOW printed in white near the bottom",
+  "tweet": {
+    "name": "Jess",
+    "handle": "@jessliftsheavy"
+  },
+  "disclaimer": "AI-generated spec ad for a made-up brand, made with Magic Hour."
 }
