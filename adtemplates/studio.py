@@ -8,6 +8,7 @@ the side-by-side. Paste a link to a new ad to break it down. Runs only on this c
 Briefs and product photos you add here are saved in studio/ (not committed).
 """
 import base64
+import copy
 import http.server
 import json
 import mimetypes
@@ -22,12 +23,14 @@ import urllib.parse
 import uuid
 import webbrowser
 
-from .explain import stage
+from .explain import STAGES, stage
 from .generate import fill, slug
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STUDIO = ROOT / "studio"
 PAGE = pathlib.Path(__file__).with_name("studio.html")
+MINE = STUDIO / "templates"  # templates you edited on the page (local, not committed)
+EDITABLE = ("role", "duration", "vo", "on_screen_text", "keyframe_prompt", "motion_prompt", "job")
 PORT = 8960
 FIELDS = ("keyframe_prompt", "motion_prompt", "vo", "on_screen_text")
 FRAME_CREDITS = 100   # one still, from past runs
@@ -71,7 +74,7 @@ def template_info(path):
         if not set(req) - set(brief.get("slots", {})) and (b.parent / brief.get("product_image", "")).is_file():
             examples.append({"path": rel(b), "product": brief["slots"].get("PRODUCT", b.parent.name)})
     src = ROOT / pathlib.Path(t["scenes"][0].get("ref_frame", "x/x/x")).parent.parent / "ad.mp4"
-    return {"file": rel(path), "name": t["name"], "source": t.get("source", {}), "formula": t.get("formula", ""),
+    return {"file": rel(path), "name": t["name"], "mine": MINE in path.parents, "based_on": t.get("based_on", ""), "source": t.get("source", {}), "formula": t.get("formula", ""),
             "why": t.get("why_it_works", ""), "aspect": t.get("aspect", "9:16"), "layout": t.get("layout", ""),
             "levers": t.get("levers", {}), "hooks": len(t.get("hooks", [])), "scenes": scenes, "slots": slots,
             "seconds": round(sum(s["duration"] for s in t["scenes"]), 1), "examples": examples,
@@ -109,6 +112,88 @@ def results(folder):
     return {"frames": frames, "final": have("final.mp4"), "breakdown": have("breakdown.html"),
             "side_by_side": have("side_by_side.mp4"), "folder": str(f), "seconds": run.get("seconds"),
             "credits": sum(v or 0 for v in run.get("credits", {}).values()) if run else None}
+
+
+def all_templates():
+    return sorted((ROOT / "templates").glob("*.json")) + sorted(MINE.glob("*.json"))
+
+
+def save_template(data):
+    """Save an edited structure as your own template. Library templates are never overwritten."""
+    base = json.loads((ROOT / data["base"]).read_text())
+    name = slug(data.get("name", ""))
+    if not name:
+        raise ValueError("Give your template a name.")
+    if (ROOT / "templates" / f"{name}.json").exists():
+        raise ValueError(f"{name} is a library template. Pick another name.")
+    beats = data.get("scenes") or []
+    if not beats:
+        raise ValueError("A template needs at least one beat.")
+    old = {s["id"]: s for s in base["scenes"]}
+    t = copy.deepcopy(base)
+    t["name"], t["based_on"] = name, base.get("based_on") or base["name"]
+    scenes, new_id = [], {}
+    for i, b in enumerate(beats, 1):
+        s = copy.deepcopy(old.get(b.get("from"), {"ref_frame": "", "use_ref": False, "uses_product": True,
+                                                  "shot": "", "camera": ""}))
+        if not s.get("ref_frame"):
+            s.pop("ref_frame", None)
+        for k in EDITABLE:
+            if k in b:
+                s[k] = b[k].strip() if isinstance(b[k], str) else b[k]
+        s["duration"] = round(min(max(float(s.get("duration") or 3), 1.0), 15.0), 1)
+        if b.get("talking"):
+            s["type"] = "talking"
+        else:
+            s.pop("type", None)
+        if b.get("from") in old:
+            new_id[b["from"]] = i
+            # which beat of the original template this is, so its stills can be reused after a reorder
+            s["copied_from_beat"] = old[b["from"]].get("copied_from_beat", b["from"]) if base.get("based_on") else b["from"]
+        else:
+            s.pop("copied_from_beat", None)
+        s["id"] = i
+        scenes.append(s)
+    for s in scenes:  # keep "same person as beat N" pointing at the right beat after a reorder
+        if "same_person_as" in s:
+            n = new_id.get(s["same_person_as"])
+            if n and n != s["id"]:
+                s["same_person_as"] = n
+            else:
+                s.pop("same_person_as")
+    t["scenes"] = scenes
+    used = {m for s in scenes for f in FIELDS for m in re.findall(r"\{([A-Z_]+)\}", s.get(f) or "")}
+    for k in sorted(used - set(t.get("slots", {}))):  # a new {SLOT} typed on the page becomes a field
+        t.setdefault("slots", {})[k] = "added on the page"
+    MINE.mkdir(parents=True, exist_ok=True)
+    path = MINE / f"{name}.json"
+    path.write_text(json.dumps(t, indent=2))
+    return template_info(path)
+
+
+def seed(t, out):
+    """First run of an edited template: reuse the pieces already made for the template it came
+    from. Only pieces with a made_from record are copied, so anything that changed is remade."""
+    out = ROOT / out
+    if out.exists() or not t.get("based_on"):
+        return
+    parent = ROOT / "out" / (t["based_on"] + out.name[len(t["name"]):])
+    made = parent / "made_from.json"
+    if not made.exists():
+        return
+    rec = {n: k for n, k in json.loads(made.read_text()).items() if (parent / n).exists()}
+    moved = {}  # beat pieces follow their beat to its new number; the rest (avatar, music) keep their name
+    beat_of = {s["copied_from_beat"]: s["id"] for s in t["scenes"] if s.get("copied_from_beat")}
+    for n, k in rec.items():
+        m = re.match(r"(\d\d)_(.+)", n)
+        if not m:
+            moved[n] = (n, k)
+        elif int(m[1]) in beat_of:
+            moved[f"{beat_of[int(m[1])]:02d}_{m[2]}"] = (n, k)
+    out.mkdir(parents=True)
+    for new, (n, k) in moved.items():
+        shutil.copy2(parent / n, out / new)
+    (out / "made_from.json").write_text(json.dumps({new: k for new, (n, k) in moved.items()}, indent=1, sort_keys=True))
 
 
 # ---- jobs (one at a time) --------------------------------------------------
@@ -180,6 +265,7 @@ def save_brief(data):
         (f" Not affiliated with {brand}." if brand else "") if data.get("spec") else ""
     missing = [k for k in needed(t) if k not in slots]
     (folder / "brief.json").write_text(json.dumps(brief, indent=2))
+    seed(t, str(out_dir(t, brief).relative_to(ROOT)))  # reuse stills from the template this one came from
     return {"brief": rel(folder / "brief.json"), "out": rel(out_dir(t, brief)), "missing": missing,
             "script": script(t, brief)}
 
@@ -252,7 +338,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if u.path == "/file":
                 return self.file(q.get("p", ""))
             if u.path == "/api/templates":
-                return self.send(200, [template_info(p) for p in sorted((ROOT / "templates").glob("*.json"))])
+                return self.send(200, [template_info(p) for p in all_templates()])
+            if u.path == "/api/template":
+                t = json.loads((ROOT / q["file"]).read_text())
+                roles = [{"stage": n, "color": c, "roles": sorted(r)} for n, c, r in STAGES]
+                return self.send(200, {"template": t, "roles": roles})
             if u.path == "/api/brief":
                 return self.send(200, load_brief(q["path"]))
             if u.path == "/api/results":
@@ -276,6 +366,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             if u.path == "/api/save":
                 return self.send(200, save_brief(data))
+            if u.path == "/api/template":
+                return self.send(200, save_template(data))
             if u.path == "/api/redo":
                 redo(data["out"], int(data["scene"]))
                 return self.send(200, results(data["out"]))
@@ -288,6 +380,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send(400, {"error": "Paid steps need confirm: true."})
                 gen = [*py, "adtemplates.generate", tpl, brief]
                 out = data["out"]
+                seed(json.loads((ROOT / tpl).read_text()), out)
                 if mode == "stills":
                     job = start("stills", [gen + ["--frames-only"]], lambda: results(out))
                 elif mode == "ad":

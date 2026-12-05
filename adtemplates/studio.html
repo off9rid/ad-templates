@@ -97,6 +97,28 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:v
 .beat .onscreen{font-size:14px;margin:0}
 .beat .onscreen b{font-weight:700}
 .beat .job{font-size:13px;color:var(--muted);margin:var(--s1) 0 0}
+/* structure editor */
+.edit-bar{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap;margin:0 0 var(--s4)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s1);margin:var(--s2) 0 var(--s4)}
+.chip{font:600 12px var(--mono);background:#fff3c4;border:1px solid #e8d27a;border-radius:var(--r1);padding:3px 7px;cursor:pointer}
+.chip:hover{background:#ffe99a}
+.ebeat{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:var(--r2);padding:var(--s4);margin:0 0 var(--s3);background:var(--soft)}
+.ebeat-head{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s3)}
+.ebeat-head .n{font:700 14px var(--mono);min-width:20px}
+.ebeat-head select,.ebeat-head input[type=number]{border:1px solid var(--line);border-radius:var(--r1);padding:6px 8px;background:#fff}
+.ebeat-head input[type=number]{width:72px}
+.ebeat-head label{display:flex;align-items:center;gap:var(--s1);font-size:14px}
+.ebeat-head .tools{margin-left:auto;display:flex;gap:var(--s1)}
+.ebeat-head .tools button{border:1px solid var(--line);background:#fff;border-radius:var(--r1);padding:4px 9px;font-size:13px;cursor:pointer}
+.ebeat-head .tools button:hover{border-color:var(--ink)}
+.ebeat-head .tools button[disabled]{opacity:.35;cursor:not-allowed}
+.egrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s3)}
+.egrid .field{margin:0}
+.egrid .wide{grid-column:1/-1}
+.egrid textarea{min-height:58px}
+.ebeat img{width:56px;height:56px;object-fit:cover;border-radius:var(--r1)}
+.savebar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:var(--s4) 0;margin-top:var(--s4);display:flex;gap:var(--s3);align-items:flex-end;flex-wrap:wrap}
+.savebar .field{margin:0;min-width:220px}
 /* stills */
 .stills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:var(--s3)}
 .still{background:var(--soft);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
@@ -126,6 +148,9 @@ code{font-family:var(--mono);font-size:.9em;background:var(--soft);padding:1px 5
   .drop{aspect-ratio:auto;min-height:200px}
   .beat{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
   .timeline div{font-size:0}
+  .egrid{grid-template-columns:minmax(0,1fr)}
+  .ebeat-head .tools{margin-left:0}
+  .savebar{position:static}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -181,9 +206,25 @@ code{font-family:var(--mono);font-size:.9em;background:var(--soft);padding:1px 5
 
   <section class="step" id="s3" hidden aria-labelledby="h3s">
     <div class="step-head"><span class="num">03</span><h2 id="h3s">Check the script</h2></div>
-    <p class="muted small" style="margin-top:-12px">This is the ad as it will be made, beat by beat. Change anything above and check again. Nothing has cost credits yet.</p>
+    <div class="edit-bar">
+      <p class="muted small" style="margin:0;max-width:60ch">This is the ad as it will be made, beat by beat. Change your lines above and check again, or change the structure itself. Nothing has cost credits yet.</p>
+      <button class="btn ghost sm" id="editBtn" type="button">Edit the structure</button>
+    </div>
     <div class="timeline" id="timeline"></div>
     <div id="script"></div>
+    <div id="editor" hidden>
+      <p class="small" style="margin:0">Change what each beat says, shows and does, its length and order. Add or remove beats. Click a slot to drop it into the field you're typing in; type a new <code>{NAME}</code> and it becomes a new field for your product.</p>
+      <div class="chips" id="chips"></div>
+      <div id="ebeats"></div>
+      <button class="btn ghost sm" id="addBeat" type="button">Add a beat</button>
+      <div class="savebar">
+        <div class="field"><label for="editName">Save as</label><input id="editName" autocomplete="off"></div>
+        <button class="btn" id="saveTpl" type="button">Save as my template</button>
+        <button class="btn ghost" id="cancelEdit" type="button">Cancel</button>
+        <span class="small muted">The original stays as it is. Beats you didn't change reuse their stills.</span>
+      </div>
+      <p class="err" id="editErr" role="alert" hidden></p>
+    </div>
     <div class="note" id="missing" hidden></div>
     <div class="row" style="margin-top:var(--s5)">
       <button class="btn" id="makeStills"></button>
@@ -245,13 +286,16 @@ function stripHTML(scenes) {
 }
 async function loadTemplates() {
   S.templates = await api("/api/templates");
+  renderCards();
+}
+function renderCards() {
   $("#templates").innerHTML = S.templates.map((t, i) => `
     <article class="card" data-i="${i}">
       <div class="film">${t.scenes.filter(s => s.thumb).slice(0, 5).map(s => `<img src="${s.thumb}" alt="" width="60" height="120" loading="lazy">`).join("")}</div>
       <div class="strip" aria-hidden="true">${stripHTML(t.scenes)}</div>
       <div class="card-body">
         <h3>${esc(t.name)}</h3>
-        <div class="from">From a ${esc(t.source.brand || "winning")} ad · ${t.scenes.length} beats · ~${Math.round(t.seconds)} s</div>
+        <div class="from">${t.mine ? `Your version of ${esc(t.based_on)}` : `From a ${esc(t.source.brand || "winning")} ad`} · ${t.scenes.length} beats · ~${Math.round(t.seconds)} s</div>
         <p class="formula">${esc(t.why)}</p>
         <div class="card-actions">
           <button class="btn sm pick" data-i="${i}">Use this one</button>
@@ -272,7 +316,16 @@ async function loadTemplates() {
   $("#breakdownBtn").onclick = breakdown;
 }
 
+function formValues() {
+  const v = {}; document.querySelectorAll("#briefForm input:not([type=file]), #briefForm textarea, #briefForm select").forEach(el => v[el.id] = el.type === "checkbox" ? el.checked : el.value);
+  return v;
+}
+function restoreValues(v) {
+  for (const [id, val] of Object.entries(v)) { const el = document.getElementById(id); if (el) el.type === "checkbox" ? el.checked = val : el.value = val; }
+}
+
 function pick(i) {
+  closeEditor();
   S.t = S.templates[i];
   S.saved = null;
   document.querySelectorAll(".card").forEach(c => c.classList.toggle("picked", c.dataset.i == i));
@@ -471,6 +524,97 @@ function renderResult(r) {
     r.side_by_side && `<a class="btn ghost" href="${r.side_by_side}" target="_blank" rel="noopener">Original next to yours</a>`,
   ].filter(Boolean).join("");
 }
+
+/* ---------- structure editor ---------- */
+let E = null, lastField = null;
+const FIELDS = [["vo", "Says", "What's spoken. Leave empty for music only."], ["on_screen_text", "On screen", "Caption text."],
+  ["keyframe_prompt", "Shows", "What the shot shows. Describe it like a photo."], ["motion_prompt", "How it moves", "Camera and action for the video."],
+  ["job", "Its job in the sale", "Why this beat is here."]];
+const colorOf = role => (E.roles.find(g => g.roles.includes(role)) || {color: "#777"}).color;
+
+async function openEditor() {
+  const d = await api("/api/template?file=" + encodeURIComponent(S.t.file));
+  E = {roles: d.roles, slots: Object.keys(d.template.slots || {}), beats: d.template.scenes.map(s => ({
+    from: s.id, role: s.role || "", duration: s.duration, talking: s.type === "talking",
+    vo: s.vo || "", on_screen_text: s.on_screen_text || "", keyframe_prompt: s.keyframe_prompt || "",
+    motion_prompt: s.motion_prompt || "", job: s.job || "", thumb: (S.t.scenes.find(x => x.id === s.id) || {}).thumb || ""}))};
+  $("#editName").value = S.t.mine ? S.t.name : S.t.name + "-mine";
+  $("#chips").innerHTML = E.slots.map(k => `<button type="button" class="chip" data-k="${k}">{${k}}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(c => c.onmousedown = ev => { ev.preventDefault(); insertSlot(c.dataset.k); });
+  renderEditor();
+  $("#editor").hidden = false; $("#script").hidden = true; $("#editBtn").hidden = true; $("#editErr").hidden = true;
+}
+function closeEditor() {
+  E = null; $("#editor").hidden = true; $("#script").hidden = false; $("#editBtn").hidden = false;
+}
+function insertSlot(k) {
+  const el = lastField; if (!el) return;
+  const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a, t = `{${k}}`;
+  el.value = el.value.slice(0, a) + t + el.value.slice(b); el.focus(); el.selectionStart = el.selectionEnd = a + t.length;
+  el.dispatchEvent(new Event("input"));
+}
+function renderEditor() {
+  const opts = role => E.roles.map(g => `<optgroup label="${esc(g.stage)}">${g.roles.map(r => `<option ${r === role ? "selected" : ""}>${esc(r)}</option>`).join("")}</optgroup>`).join("")
+    + (E.roles.some(g => g.roles.includes(role)) ? "" : `<option selected>${esc(role || "beat")}</option>`);
+  const n = E.beats.length;
+  $("#ebeats").innerHTML = E.beats.map((b, i) => `
+    <div class="ebeat" style="--c:${colorOf(b.role)}" data-i="${i}">
+      <div class="ebeat-head">
+        ${b.thumb ? `<img src="${b.thumb}" alt="" width="56" height="56">` : ""}
+        <span class="n">${i + 1}</span>
+        <label>Role <select data-k="role" aria-label="Role of beat ${i + 1}">${opts(b.role)}</select></label>
+        <label>Length <input type="number" data-k="duration" min="1" max="15" step="0.1" value="${b.duration}" aria-label="Length of beat ${i + 1} in seconds"> s</label>
+        <label><input type="checkbox" data-k="talking" ${b.talking ? "checked" : ""}> Person talks on camera</label>
+        <span class="tools">
+          <button type="button" data-a="up" ${i === 0 ? "disabled" : ""} aria-label="Move beat ${i + 1} up">Up</button>
+          <button type="button" data-a="down" ${i === n - 1 ? "disabled" : ""} aria-label="Move beat ${i + 1} down">Down</button>
+          <button type="button" data-a="copy" aria-label="Duplicate beat ${i + 1}">Copy</button>
+          <button type="button" data-a="del" ${n === 1 ? "disabled" : ""} aria-label="Delete beat ${i + 1}">Delete</button>
+        </span>
+      </div>
+      <div class="egrid">${FIELDS.map(([k, label, hint], j) => `
+        <div class="field${j >= 2 ? " wide" : ""}"><label for="e${i}_${k}">${label}</label>
+          <textarea id="e${i}_${k}" data-k="${k}" rows="2" placeholder="${esc(hint)}">${esc(b[k])}</textarea></div>`).join("")}
+      </div>
+    </div>`).join("");
+  document.querySelectorAll(".ebeat").forEach(card => {
+    const i = +card.dataset.i, b = E.beats[i];
+    card.querySelectorAll("[data-k]").forEach(el => {
+      el.addEventListener("focus", () => { if (el.tagName === "TEXTAREA") lastField = el; });
+      el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" ? "change" : "input", () => {
+        b[el.dataset.k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value;
+        if (el.dataset.k === "role") card.style.setProperty("--c", colorOf(el.value));
+      });
+    });
+    card.querySelectorAll("[data-a]").forEach(btn => btn.onclick = () => {
+      const a = btn.dataset.a;
+      if (a === "up") [E.beats[i - 1], E.beats[i]] = [E.beats[i], E.beats[i - 1]];
+      if (a === "down") [E.beats[i + 1], E.beats[i]] = [E.beats[i], E.beats[i + 1]];
+      if (a === "copy") E.beats.splice(i + 1, 0, {...b, from: null, thumb: ""});
+      if (a === "del") E.beats.splice(i, 1);
+      renderEditor();
+    });
+  });
+}
+$("#editBtn").onclick = () => openEditor().catch(e => { $("#editErr").textContent = e.message; $("#editErr").hidden = false; });
+$("#cancelEdit").onclick = closeEditor;
+$("#addBeat").onclick = () => {
+  E.beats.push({from: null, role: "proof", duration: 3, talking: false, vo: "", on_screen_text: "", keyframe_prompt: "", motion_prompt: "", job: "", thumb: ""});
+  renderEditor(); document.querySelector(`.ebeat[data-i="${E.beats.length - 1}"] textarea`).focus();
+};
+$("#saveTpl").onclick = async () => {
+  const err = $("#editErr"); err.hidden = true;
+  const empty = E.beats.findIndex(b => !b.keyframe_prompt.trim());
+  if (empty >= 0) { err.textContent = `Beat ${empty + 1} needs a "Shows" line, or there's nothing to make.`; err.hidden = false; return; }
+  try {
+    const t = await api("/api/template", {base: S.t.file, name: $("#editName").value, scenes: E.beats.map(({thumb, ...b}) => b)});
+    const keep = formValues();
+    await loadTemplates();
+    pick(S.templates.findIndex(x => x.file === t.file));
+    restoreValues(keep);
+    $("#briefForm").requestSubmit();
+  } catch (e) { err.textContent = e.message; err.hidden = false; }
+};
 
 loadTemplates().catch(e => $("#templates").innerHTML = `<p class="err">${esc(e.message)}</p>`);
 </script>

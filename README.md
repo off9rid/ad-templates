@@ -24,7 +24,7 @@ Opens a page at http://127.0.0.1:8960 that runs the whole tool without the termi
 
 1. Pick a template (or paste a link to a new ad to break it down).
 2. Add your product photo, what it looks like, and the lines for each slot. iPhone HEIC photos work.
-3. Check the script, beat by beat, with the job each beat does. Free.
+3. Check the script, beat by beat, with the job each beat does. Free. Hit **Edit the structure** to change what any beat says, shows and does, its length and order, add or delete beats, or add your own `{SLOTS}`. It saves as your own template (in `studio/templates/`), the original stays untouched, and beats you didn't change reuse their stills.
 4. Make the stills (~100 credits each), redo any that look off.
 5. Make the ad. You get the video, the breakdown page and the original next to yours.
 
