@@ -54,6 +54,39 @@ def length(path):
     return float(out.strip())
 
 
+def speech_end(path):
+    """Time the last sound ends in a clip (start of the final silence)."""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "silencedetect=n=-35dB:d=0.3",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", err)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", err)]
+    total = length(path)
+    if starts and (len(ends) < len(starts)):  # clip ends in silence
+        return starts[-1]
+    return total
+
+
+def loudness_fix(path, target=-14.0):
+    """Measure the ad's loudness, then raise it to -14 LUFS (what Reels/TikTok expect) with a limiter."""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    measured = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", err)[-1])
+    # the limiter eats some of the gain on peaky voiceovers, so push a little more each round
+    src, gain = path, target - measured
+    for _ in range(4):
+        tmp = path.with_name("loud_" + path.name)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-af",
+                        f"volume={gain:.2f}dB,alimiter=limit=0.79:attack=3:release=60:level=false",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(tmp)], check=True)
+        err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(tmp), "-af", "ebur128", "-f", "null", "-"],
+                             capture_output=True, text=True).stderr
+        got = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", err)[-1])
+        if abs(got - target) <= 0.5:
+            break
+        gain += target - got
+    tmp.replace(path)
+
+
 def keyframe_prompt(scene, aspect):
     p = scene["keyframe"].rstrip(". ") + "."
     if scene.get("uses_product", True):
@@ -94,7 +127,9 @@ class Run:
             s["text"] = fill(s.get("on_screen_text", ""), self.slots)
             s["line"] = fill(s.get("vo", ""), self.slots)
             ref = ROOT / s["ref_frame"] if s.get("ref_frame") else None
-            s["_ref"] = ref if (ref and ref.exists() and not args.no_ref) else None
+            # only use the original frame as a guide when the template allows it: frames that
+            # show the original product can leak its logo into the new one
+            s["_ref"] = ref if (ref and ref.exists() and s.get("use_ref", True) and not args.no_ref) else None
             self.scenes.append(s)
 
     def log(self, msg):
@@ -236,10 +271,11 @@ class Run:
             video.rename(final)
             return final
         filters.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0,"
-                       f"loudnorm=I=-14:TP=-1.5:LRA=11,atrim=0:{total:.3f}[a]")
+                       f"atrim=0:{total:.3f}[a]")
         subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(filters),
                         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
                         "-shortest", str(final)], check=True)
+        loudness_fix(final)
         return final
 
     # ---- main flow ---------------------------------------------------------
@@ -280,7 +316,7 @@ class Run:
             music = fut_music.result()
         for i, (s, c) in enumerate(zip(self.scenes, clips)):
             if s.get("type") == "talking":  # keep the full spoken line, use the clip's own audio
-                s["final"] = min(length(c), max(s["final"], length(c) - 0.3))
+                s["final"] = min(length(c), speech_end(c) + 0.35)  # cut the dead air after the line
                 wav = self.out / f"{s['id']:02d}_talk{s.get('_tag', '')}.wav"
                 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(c), "-vn", "-t", f"{s['final']:.3f}",
                                 str(wav)], check=True)

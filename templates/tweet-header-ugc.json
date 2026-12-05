@@ -13,12 +13,13 @@
   "slots": {
     "HEADER": "a cheeky first-person tweet about the product, e.g. 'If my man wears this he's definitely getting lucky tonight'",
     "PRODUCT": "product name",
-    "OLD": "the generic thing people use now, e.g. 'drugstore deodorant'",
+    "OLD": "the generic thing people use now, plural, e.g. 'drugstore deodorants'",
     "PAIN": "one specific gross thing about the old option",
     "BENEFIT": "a nice extra, e.g. 'Comes in five scents'",
     "TESTIMONIAL": "one short casual line a happy customer would say on camera",
     "OFFER": "the offer, e.g. 'Try it risk free, money-back guarantee'",
-    "PLACE": "where people use it, e.g. 'bathroom', 'gym', 'kitchen'"
+    "PLACE": "where people use it, e.g. 'bathroom', 'gym', 'kitchen'",
+    "PROOF": "a short on-screen claim, e.g. 'Works all day'"
   },
   "voice": {
     "voice_name": "cv-0006",
@@ -45,7 +46,8 @@
       "keyframe_prompt": "Phone-camera selfie of a young woman holding {PRODUCT} close to her face, eyes closed in exaggerated bliss, in a {PLACE}, warm light, casual UGC look",
       "motion_prompt": "she hugs it closer, eyes flutter, small happy smile, slight handheld shake",
       "on_screen_text": "",
-      "vo": "Okay, if my boyfriend used {PRODUCT}, I would never leave him alone."
+      "vo": "Okay, if my boyfriend used {PRODUCT}, I would never leave him alone.",
+      "use_ref": false
     },
     {
       "id": 2,
@@ -55,10 +57,11 @@
       "shot": "extreme macro",
       "camera": "static, slight drift",
       "uses_product": false,
-      "keyframe_prompt": "Extreme macro shot of a cheap unbranded {OLD} looking worn, cracked and gross, harsh fluorescent light, plain background",
+      "keyframe_prompt": "Extreme macro shot of cheap unbranded {OLD} looking worn, cracked and gross, harsh fluorescent light, plain background",
       "motion_prompt": "slow drift closer, crumbs and residue flake off",
-      "on_screen_text": "Most {OLD} is garbage",
-      "vo": "Most {OLD} is garbage. {PAIN}."
+      "on_screen_text": "Most {OLD} are garbage",
+      "vo": "Most {OLD} are garbage. {PAIN}.",
+      "use_ref": true
     },
     {
       "id": 3,
@@ -71,7 +74,8 @@
       "keyframe_prompt": "Ground-level shot on a garage floor: a plain unbranded {OLD} with big cartoon googly eyes and a nervous mouth, a car tire right behind it",
       "motion_prompt": "the car tire rolls forward and crushes it, debris bursts out",
       "on_screen_text": "Give your old {OLD} the boot",
-      "vo": "So give your old {OLD} the boot."
+      "vo": "So give your old {OLD} the boot.",
+      "use_ref": true
     },
     {
       "id": 4,
@@ -84,7 +88,8 @@
       "keyframe_prompt": "{PRODUCT} standing alone on a clean surface in a bright {PLACE}, soft morning daylight, shallow depth of field",
       "motion_prompt": "slow smooth push-in toward the product, light glints across it",
       "on_screen_text": "and try {PRODUCT}",
-      "vo": "And try {PRODUCT}."
+      "vo": "And try {PRODUCT}.",
+      "use_ref": false
     },
     {
       "id": 5,
@@ -97,7 +102,8 @@
       "keyframe_prompt": "{PRODUCT} resting on bright green moss and smooth pebbles outdoors, fresh natural light, dewy",
       "motion_prompt": "slow orbit around the product, a leaf drifts past",
       "on_screen_text": "{BENEFIT}",
-      "vo": "{BENEFIT}."
+      "vo": "{BENEFIT}.",
+      "use_ref": false
     },
     {
       "id": 6,
@@ -111,7 +117,8 @@
       "keyframe_prompt": "Phone selfie of a friendly bearded man in glasses in a {PLACE}, holding {PRODUCT} up next to his face toward the camera, natural light, casual",
       "motion_prompt": "",
       "on_screen_text": "",
-      "vo": "{TESTIMONIAL}"
+      "vo": "{TESTIMONIAL}",
+      "use_ref": false
     },
     {
       "id": 7,
@@ -123,8 +130,9 @@
       "uses_product": true,
       "keyframe_prompt": "A fit man in a bright {PLACE} happily using {PRODUCT} the way it is meant to be used, candid lifestyle photo",
       "motion_prompt": "he uses the product naturally and smiles, gentle camera push-in",
-      "on_screen_text": "Works all day",
-      "vo": ""
+      "on_screen_text": "{PROOF}",
+      "vo": "",
+      "use_ref": false
     },
     {
       "id": 8,
@@ -137,7 +145,8 @@
       "keyframe_prompt": "Close-up hero shot of {PRODUCT} on a dark textured surface, warm dramatic side light",
       "motion_prompt": "slow pull-back revealing the product, warm light sweeps across",
       "on_screen_text": "{OFFER}",
-      "vo": "{OFFER}."
+      "vo": "{OFFER}.",
+      "use_ref": false
     }
   ],
   "hooks": [
