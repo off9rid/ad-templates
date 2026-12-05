@@ -18,10 +18,13 @@ For each scene it:
 then adds music, stitches everything with ffmpeg and burns in the on-screen text.
 
 Results go to out/<template>-<product>/. Finished pieces are reused if you
-run it again, so a failed scene never costs credits twice.
+run it again, so a failed scene never costs credits twice. If you change a line,
+a prompt or the product photo, only the pieces made from it are remade (the old
+ones move to _old/). made_from.json records what each piece was made from.
 """
 import argparse
 import concurrent.futures as cf
+import hashlib
 import json
 import math
 import pathlib
@@ -44,6 +47,17 @@ def fill(text, slots):
     for _ in range(2):  # twice, so a default like "{OFFER}" can point at another slot
         text = re.sub(r"\{([A-Z_]+)\}", lambda m: slots.get(m.group(1), m.group(0)), text or "")
     return text
+
+
+def digest(*parts):
+    """Short fingerprint of what a piece was made from. Paths count by their bytes."""
+    h = hashlib.sha1()
+    for part in parts:
+        if isinstance(part, pathlib.Path):
+            h.update(part.read_bytes() if part.exists() else b"missing")
+        else:
+            h.update(json.dumps(part, sort_keys=True, default=str).encode())
+    return h.hexdigest()[:12]
 
 
 def wrap(text, width):
@@ -134,6 +148,8 @@ class Run:
         self.media_aspect = template.get("media_aspect", self.aspect)
         self.out = ROOT / "out" / f"{template['name']}-{slug(self.slots.get('PRODUCT', 'product'))}"
         self.out.mkdir(parents=True, exist_ok=True)
+        made = self.out / "made_from.json"
+        self.made = json.loads(made.read_text()) if made.exists() else {}
         self.credits = {}
         self.hook = args.hook
         hooks = template.get("hooks", [])
@@ -166,16 +182,36 @@ class Run:
     def cost(self, key, c):
         self.credits[key] = c
 
+    def fresh(self, out, *inputs):
+        """True if out exists and was made from these same inputs. If it was made from different
+        ones (a line, prompt, frame or the product photo changed), move it to _old/ so it's remade.
+        Pieces from before this check existed have no record and are kept."""
+        key = digest(*inputs)
+        was = self.made.get(out.name)
+        self.made[out.name] = key
+        if out.exists() and was and was != key:
+            old = self.out / "_old"
+            old.mkdir(exist_ok=True)
+            out.rename(old / f"{out.stem}.{was}{out.suffix}")
+            self.log(f"  {out.name}: made from something that changed, remaking")
+        return out.exists()
+
+    def save_made(self):
+        (self.out / "made_from.json").write_text(json.dumps(self.made, indent=1, sort_keys=True))
+
     # ---- steps -------------------------------------------------------------
     def keyframe(self, s, product_fp):
         out = self.out / f"{s['id']:02d}_frame{s.get('_tag', '')}.png"
-        if out.exists():
+        product = s.get("uses_product", True)
+        cast = self.out / f"{s['same_person_as']:02d}_frame.png" if s.get("same_person_as") else None
+        if cast:  # keep one creator across the whole ad
+            s["_cast"] = "second" if product else "first"
+        if self.fresh(out, keyframe_prompt(s, self.media_aspect), self.args.image_model, self.media_aspect,
+                      self.product if product else None, cast, s["_ref"]):
             return out
-        images = [product_fp] if s.get("uses_product", True) else []
-        if s.get("same_person_as"):  # keep one creator across the whole ad
-            cast = self.out / f"{s['same_person_as']:02d}_frame.png"
+        images = [product_fp] if product else []
+        if cast:
             images.append(mh.upload(cast))
-            s["_cast"] = "second" if len(images) == 2 else "first"
         if s["_ref"]:
             images.append(mh.upload(s["_ref"]))
         if not images:  # nothing to edit from, generate from text
@@ -197,7 +233,7 @@ class Run:
         if (s.get("type") == "talking" and not photo) or not s["line"].strip():  # ugc-ad talks inside the clip
             return None
         out = self.out / f"{s['id']:02d}_vo{s.get('_tag', '')}.mp3"
-        if not out.exists():
+        if not self.fresh(out, s["line"], self.voice):
             body = {"name": f"{self.out.name} s{s['id']} vo",
                     "style": {"prompt": s["line"], "voice_name": self.voice}}
             _, c = mh.run("audio", "/ai-voice-generator", body, out)
@@ -207,11 +243,11 @@ class Run:
 
     def clip(self, s, frame):
         out = self.out / f"{s['id']:02d}_clip{s.get('_tag', '')}.mp4"
-        if out.exists():
-            return out
         if s.get("type") == "talking" and self.t.get("talking_engine") == "talking-photo":
             # same voice as the rest of the ad: animate the still to speak the recorded line
             vo = self.out / f"{s['id']:02d}_vo{s.get('_tag', '')}.mp3"
+            if self.fresh(out, "talking-photo", frame, vo, s["motion"]):
+                return out
             body = {"name": f"{self.out.name} s{s['id']} talk", "start_seconds": 0, "end_seconds": round(length(vo), 2),
                     "resolution": "720p", "assets": {"image_file_path": mh.upload(frame), "audio_file_path": mh.upload(vo)},
                     "style": {"generation_mode": "realistic",
@@ -223,6 +259,8 @@ class Run:
         if s.get("type") == "talking":
             # a person on camera saying the line, lips synced (Magic Hour AI UGC ad)
             secs = min(max(math.ceil(s["final"]), 3), 15)
+            if self.fresh(out, "ugc-ad", frame, s["line"], self.args.resolution):
+                return out
             body = {"model": "kling-3.0",
                     "resolution": self.args.resolution, "end_seconds": secs, "script": s["line"],
                     "assets": {"image_file_path": mh.upload(frame)}}
@@ -232,6 +270,8 @@ class Run:
             return out
         lo, hi = MODEL_SECONDS.get(self.args.video_model, (3, 15))
         secs = min(max(math.ceil(s["final"]), lo), hi)
+        if self.fresh(out, frame, s["motion"], self.args.video_model, self.args.resolution, secs):
+            return out
         body = {"name": f"{self.out.name} s{s['id']} clip", "model": self.args.video_model,
                 "resolution": self.args.resolution, "end_seconds": secs, "audio": False,
                 "style": {"prompt": s["motion"]}, "assets": {"image_file_path": mh.upload(frame)}}
@@ -245,6 +285,9 @@ class Run:
         if not prompt:
             return None
         out = self.out / "music.mp3"
+        if self.fresh(out, prompt) and length(out) < total:  # the ad got longer than the track
+            (self.out / "_old").mkdir(exist_ok=True)
+            out.rename(self.out / "_old" / "music.short.mp3")
         if not out.exists():
             body = {"name": f"{self.out.name} music", "duration": max(15, math.ceil(total) + 4),
                     "style": {"prompt": prompt, "instrumental": True}}
@@ -260,7 +303,7 @@ class Run:
         if self.brief.get("avatar"):
             return (pathlib.Path(self.args.brief).parent / self.brief["avatar"]).resolve()
         out = self.out / "avatar.png"
-        if not out.exists():
+        if not self.fresh(out, first_frame, tw.get("avatar_prompt", "")):
             body = {"name": f"{self.out.name} avatar", "model": self.args.image_model, "aspect_ratio": "1:1",
                     "resolution": "1k", "assets": {"image_file_paths": [mh.upload(first_frame)]},
                     "style": {"prompt": tw.get("avatar_prompt", "Tight square profile-picture headshot of the same "
@@ -506,6 +549,13 @@ class Run:
         (self.out / f"brief{self.tag}.md").write_text("\n".join(lines))
 
     def go(self):
+        try:
+            self._go()
+        finally:
+            if not self.args.dry_run:
+                self.save_made()
+
+    def _go(self):
         self.write_brief()
         if self.args.dry_run:
             for s in self.scenes:

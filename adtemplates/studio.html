@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ad Templates Studio</title>
+<meta name="description" content="Remake a winning ad for your product, beat by beat.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='4' height='20' fill='%23d1453b'/%3E%3Crect x='4' width='4' height='20' fill='%23e0892b'/%3E%3Crect x='8' width='4' height='20' fill='%232f6fdb'/%3E%3Crect x='12' width='4' height='20' fill='%232e9a5b'/%3E%3Crect x='16' width='4' height='20' fill='%237b4bc4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#f3f1ec; --surface:#fff; --ink:#17171a; --muted:#5c5a55; --line:#e2dfd8; --soft:#f8f7f4;
+  --hook:#d1453b; --problem:#e0892b; --solution:#2f6fdb; --proof:#2e9a5b; --ask:#7b4bc4;
+  --focus:#2f6fdb; --warn:#9a5b00; --warn-bg:#fff4dc; --bad:#b3261e;
+  --font:"Schibsted Grotesk",system-ui,-apple-system,sans-serif; --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+  --r1:4px;--r2:8px;--r3:14px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 var(--font)}
+img,video{max-width:100%;height:auto;display:block}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 var(--s5)}
+header.top{padding:var(--s6) 0 var(--s5)}
+.brandline{display:flex;align-items:center;gap:var(--s3);font-weight:800;letter-spacing:-.01em}
+.bars{display:flex;height:18px;border-radius:3px;overflow:hidden}
+.bars i{width:6px;display:block}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-.025em;margin:var(--s5) 0 var(--s3);font-weight:800;max-width:16ch}
+.lede{color:var(--muted);font-size:18px;max-width:56ch;margin:0}
+.steps{display:flex;gap:var(--s2);flex-wrap:wrap;margin:var(--s5) 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.steps li{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.steps li.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+section.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);padding:var(--s6);margin:var(--s5) 0}
+section.step[hidden]{display:none}
+.step-head{display:flex;align-items:baseline;gap:var(--s3);margin-bottom:var(--s5)}
+.num{font:700 13px var(--mono);color:var(--muted)}
+h2{font-size:24px;letter-spacing:-.015em;margin:0;line-height:1.2}
+h3{font-size:17px;margin:0}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+/* template cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--s4)}
+.card{border:1px solid var(--line);border-radius:var(--r2);background:var(--soft);display:flex;flex-direction:column;overflow:hidden;transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+.card.picked{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.film{display:flex;gap:2px;background:var(--ink);height:120px}
+.film img{flex:1;min-width:0;object-fit:cover;height:100%}
+.strip{display:flex;height:8px}
+.strip i{display:block;height:100%}
+.card-body{padding:var(--s4);display:flex;flex-direction:column;gap:var(--s2);flex:1}
+.from{font-size:13px;color:var(--muted)}
+.formula{font-size:14px;margin:0}
+.card-actions{display:flex;gap:var(--s2);margin-top:auto;padding-top:var(--s3);flex-wrap:wrap}
+.add-card{border-style:dashed;background:var(--surface)}
+/* buttons */
+.btn{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:var(--r1);padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:var(--s2);text-decoration:none;transition:transform .15s var(--ease),background .15s}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--soft)}
+.btn.sm{padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.confirm{background:var(--warn);border-color:var(--warn)}
+.cost{font:500 12px var(--mono);background:rgba(255,255,255,.18);padding:2px 6px;border-radius:3px}
+.btn.ghost .cost{background:var(--soft)}
+.free{font:500 12px var(--mono);border:1px solid currentColor;padding:1px 6px;border-radius:3px;opacity:.8}
+.row{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+/* form */
+.form{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:var(--s6)}
+.drop{border:2px dashed var(--line);border-radius:var(--r2);aspect-ratio:1;display:grid;place-items:center;text-align:center;padding:var(--s4);cursor:pointer;background:var(--soft);position:relative;overflow:hidden}
+.drop.has{border-style:solid}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.field{display:flex;flex-direction:column;gap:var(--s1);margin-bottom:var(--s4)}
+.field label{font-weight:700;font-size:15px}
+.field .hint{font-size:13px;color:var(--muted)}
+.field input,.field textarea,.field select{border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;background:#fff;width:100%}
+.field textarea{min-height:64px;resize:vertical}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0 3px rgba(47,111,219,.18)}
+.req{color:var(--hook);font-weight:700}
+fieldset{border:1px solid var(--line);border-radius:var(--r2);padding:var(--s4);margin:0 0 var(--s4)}
+legend{font-weight:700;padding:0 var(--s2)}
+details.more{margin:var(--s2) 0 var(--s4)}
+details.more summary{cursor:pointer;font-weight:700;color:var(--muted);padding:var(--s2) 0}
+.err{color:var(--bad);font-weight:700;margin:var(--s3) 0 0}
+.note{background:var(--warn-bg);color:#5a3a00;border-radius:var(--r2);padding:var(--s3) var(--s4);font-size:14px;margin:var(--s4) 0 0}
+/* script */
+.timeline{display:flex;height:34px;border-radius:var(--r1);overflow:hidden;margin-bottom:var(--s5)}
+.timeline div{color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border-right:2px solid #fff;white-space:nowrap;overflow:hidden;text-transform:capitalize}
+.beat{display:grid;grid-template-columns:96px minmax(0,1fr);gap:var(--s4);padding:var(--s4) 0;border-top:1px solid var(--line)}
+.beat .when{font:500 13px var(--mono);color:var(--muted)}
+.beat .tag{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-top:var(--s1)}
+.beat .says{font-size:17px;margin:0 0 var(--s1)}
+.beat .onscreen{font-size:14px;margin:0}
+.beat .onscreen b{font-weight:700}
+.beat .job{font-size:13px;color:var(--muted);margin:var(--s1) 0 0}
+/* stills */
+.stills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:var(--s3)}
+.still{background:var(--soft);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.still img{aspect-ratio:1;object-fit:cover;width:100%}
+.still .cap{display:flex;justify-content:space-between;align-items:center;padding:var(--s2) var(--s3);font-size:13px;gap:var(--s2)}
+.still.gone{opacity:.45}
+/* job */
+.jobbox{margin-top:var(--s5);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.jobbox[hidden]{display:none}
+.job-head{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s3) var(--s4);background:var(--soft);font-weight:700;font-size:14px}
+.jobbox pre{margin:0;padding:var(--s3) var(--s4);font:12.5px/1.55 var(--mono);max-height:180px;overflow:auto;white-space:pre-wrap;color:#333}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--solution);margin-right:var(--s2);animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.25}}
+/* result */
+.result{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:var(--s6);align-items:start}
+.result video{border-radius:var(--r2);background:#000;width:100%}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:var(--s2) var(--s4);font-size:15px;margin:var(--s4) 0}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0}
+.facts code{overflow-wrap:anywhere}
+.links{display:flex;flex-direction:column;gap:var(--s2);align-items:flex-start}
+footer{padding:var(--s6) 0 var(--s8);color:var(--muted);font-size:13px}
+code{font-family:var(--mono);font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:3px}
+@media (max-width:760px){
+  section.step{padding:var(--s5)}
+  .form,.result{grid-template-columns:minmax(0,1fr)}
+  .drop{aspect-ratio:auto;min-height:200px}
+  .beat{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
+  .timeline div{font-size:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <div class="brandline"><span class="bars" aria-hidden="true"><i style="background:var(--hook)"></i><i style="background:var(--problem)"></i><i style="background:var(--solution)"></i><i style="background:var(--proof)"></i><i style="background:var(--ask)"></i></span> Ad Templates Studio</div>
+  <h1>Remake a winning ad for your product</h1>
+  <p class="lede">Pick an ad that already sells, add your product, and get the same structure back as a new ad, with a page that explains why every beat works.</p>
+  <ol class="steps" id="steps">
+    <li data-s="1" class="on">1 Pick an ad</li><li data-s="2">2 Your product</li><li data-s="3">3 Check the script</li><li data-s="4">4 Stills</li><li data-s="5">5 Your ad</li>
+  </ol>
+</header>
+
+<main class="wrap">
+  <section class="step" id="s1" aria-labelledby="h1s">
+    <div class="step-head"><span class="num">01</span><h2 id="h1s">Pick an ad that already works</h2></div>
+    <div class="grid" id="templates"><p class="muted">Loading templates…</p></div>
+  </section>
+
+  <section class="step" id="s2" hidden aria-labelledby="h2s">
+    <div class="step-head"><span class="num">02</span><h2 id="h2s">Your product</h2></div>
+    <div class="field" id="startFrom" hidden>
+      <label for="example">Start from a saved product</label>
+      <select id="example"><option value="">New product</option></select>
+    </div>
+    <form class="form" id="briefForm" novalidate>
+      <div>
+        <label class="drop" id="drop" for="photo">
+          <span id="dropText"><strong>Add a product photo</strong><br><span class="small muted">Drop it here or click. A clear shot of the label works best. iPhone photos are fine.</span></span>
+          <input type="file" id="photo" accept="image/*,.heic,.heif">
+        </label>
+      </div>
+      <div>
+        <div class="field"><label for="f_PRODUCT">Product name <span class="req">*</span></label>
+          <input id="f_PRODUCT" data-slot="PRODUCT" autocomplete="off" placeholder="Every Man Jack"></div>
+        <div class="field"><label for="look">What it looks like <span class="req">*</span></label>
+          <span class="hint">Colors, shape, label. The image model uses this so it draws your product, not a made-up one.</span>
+          <input id="look" autocomplete="off" placeholder="black stick, white boxed logo, light blue label, clear cap"></div>
+        <div id="slotFields"></div>
+        <div id="extras"></div>
+        <fieldset>
+          <legend>Spec ad</legend>
+          <label class="row small"><input type="checkbox" id="spec" checked> Put an "AI-generated spec ad" line on screen</label>
+          <div class="field" style="margin:var(--s3) 0 0"><label for="owner" class="small">Brand you're not affiliated with (optional)</label>
+            <input id="owner" autocomplete="off" placeholder="Every Man Jack"></div>
+        </fieldset>
+        <div class="row"><button class="btn" type="submit">Check the script <span class="free">free</span></button></div>
+        <p class="err" id="formErr" role="alert" hidden></p>
+      </div>
+    </form>
+  </section>
+
+  <section class="step" id="s3" hidden aria-labelledby="h3s">
+    <div class="step-head"><span class="num">03</span><h2 id="h3s">Check the script</h2></div>
+    <p class="muted small" style="margin-top:-12px">This is the ad as it will be made, beat by beat. Change anything above and check again. Nothing has cost credits yet.</p>
+    <div class="timeline" id="timeline"></div>
+    <div id="script"></div>
+    <div class="note" id="missing" hidden></div>
+    <div class="row" style="margin-top:var(--s5)">
+      <button class="btn" id="makeStills"></button>
+      <span class="small muted">Stills are cheap. You check them before paying for video.</span>
+    </div>
+  </section>
+
+  <section class="step" id="s4" hidden aria-labelledby="h4s">
+    <div class="step-head"><span class="num">04</span><h2 id="h4s">Check the stills</h2></div>
+    <p class="muted small" style="margin-top:-12px">Each still becomes one shot. If the product looks wrong or a shot is off, hit Redo, then make the stills again. Only the ones you redo are remade.</p>
+    <div class="stills" id="stills"></div>
+    <div class="row" style="margin-top:var(--s5)">
+      <button class="btn ghost" id="remakeStills"></button>
+      <button class="btn" id="makeAd"></button>
+    </div>
+  </section>
+
+  <section class="step" id="s5" hidden aria-labelledby="h5s">
+    <div class="step-head"><span class="num">05</span><h2 id="h5s">Your ad</h2></div>
+    <div class="result">
+      <video id="final" controls playsinline preload="metadata"></video>
+      <div>
+        <dl class="facts" id="facts"></dl>
+        <div class="links" id="links"></div>
+        <p class="small muted">To try a different opening line, run <code>./adt make … --all-hooks</code>. Only the first shot is remade.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="jobbox" id="job" hidden aria-live="polite">
+    <div class="job-head"><span id="jobTitle"></span><span id="jobTime" class="muted"></span></div>
+    <pre id="jobLog"></pre>
+  </div>
+</main>
+<footer class="wrap">Runs on this computer only. Video, images, voices and music come from the Magic Hour API, billed to your key. Product photos you add are saved in <code>studio/</code>.</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const human = k => k.charAt(0) + k.slice(1).toLowerCase().replace(/_/g, " ");
+const credits = n => Array.isArray(n) ? `~${n[0].toLocaleString()}–${n[1].toLocaleString()} credits` : `~${n.toLocaleString()} credits`;
+const S = {templates: [], t: null, photoData: null, photoPath: null, saved: null, out: null};
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const d = await r.json().catch(() => ({error: "The studio server stopped. Run ./adt studio again."}));
+  if (!r.ok) throw new Error(d.error || "Something went wrong");
+  return d;
+}
+
+function show(n) {
+  for (let i = 2; i <= 5; i++) $("#s" + i).hidden = i > n;
+  document.querySelectorAll("#steps li").forEach(li => li.classList.toggle("on", +li.dataset.s <= n));
+}
+
+/* ---------- step 1: templates ---------- */
+function stripHTML(scenes) {
+  return scenes.map(s => `<i style="flex:${s.duration};background:${s.color}" title="${esc(s.role)}"></i>`).join("");
+}
+async function loadTemplates() {
+  S.templates = await api("/api/templates");
+  $("#templates").innerHTML = S.templates.map((t, i) => `
+    <article class="card" data-i="${i}">
+      <div class="film">${t.scenes.filter(s => s.thumb).slice(0, 5).map(s => `<img src="${s.thumb}" alt="" width="60" height="120" loading="lazy">`).join("")}</div>
+      <div class="strip" aria-hidden="true">${stripHTML(t.scenes)}</div>
+      <div class="card-body">
+        <h3>${esc(t.name)}</h3>
+        <div class="from">From a ${esc(t.source.brand || "winning")} ad · ${t.scenes.length} beats · ~${Math.round(t.seconds)} s</div>
+        <p class="formula">${esc(t.why)}</p>
+        <div class="card-actions">
+          <button class="btn sm pick" data-i="${i}">Use this one</button>
+          <a class="btn ghost sm" href="/api/explain?template=${encodeURIComponent(t.file)}" target="_blank" rel="noopener">See the breakdown</a>
+        </div>
+      </div>
+    </article>`).join("") + `
+    <article class="card add-card">
+      <div class="card-body">
+        <h3>Add a new ad</h3>
+        <p class="formula muted">Paste a link to an ad that's working (X, TikTok, YouTube, Meta Ad Library). It gets split into beats with the words transcribed.</p>
+        <div class="field" style="margin:0"><label for="adUrl" class="small">Ad link</label><input id="adUrl" inputmode="url" placeholder="https://x.com/…/status/…"></div>
+        <div class="card-actions"><button class="btn ghost sm" id="breakdownBtn">Break it down <span class="free">free</span></button></div>
+        <div id="breakdownOut"></div>
+      </div>
+    </article>`;
+  document.querySelectorAll(".pick").forEach(b => b.onclick = () => pick(+b.dataset.i));
+  $("#breakdownBtn").onclick = breakdown;
+}
+
+function pick(i) {
+  S.t = S.templates[i];
+  S.saved = null;
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("picked", c.dataset.i == i));
+  const extra = S.t.slots.filter(s => s.key !== "PRODUCT");
+  const field = s => `<div class="field"><label for="f_${s.key}">${esc(human(s.key))}${s.required ? ' <span class="req">*</span>' : ""}</label>
+      <span class="hint">${esc(s.hint)}</span>
+      <textarea id="f_${s.key}" data-slot="${s.key}" rows="2" placeholder="${esc(s.default ? "Leave empty to use: " + s.default : "")}"></textarea></div>`;
+  $("#slotFields").innerHTML = extra.filter(s => s.required).map(field).join("") +
+    (extra.some(s => !s.required) ? `<details class="more"><summary>Optional lines (${extra.filter(s => !s.required).length})</summary>${extra.filter(s => !s.required).map(field).join("")}</details>` : "");
+  let x = "";
+  if (S.t.layout === "tweet") x = `<fieldset><legend>The post card</legend>
+      <div class="field"><label for="tw_name">Name on the post</label><input id="tw_name" autocomplete="off" placeholder="Maddie"></div>
+      <div class="field" style="margin:0"><label for="tw_handle">Handle</label><input id="tw_handle" autocomplete="off" placeholder="@maddiesaysstuff"></div></fieldset>`;
+  if (S.t.layout === "receipt") x = `<fieldset><legend>The offer panel</legend>
+      <div class="field"><label for="of_brand">Brand on the panel</label><input id="of_brand" autocomplete="off"></div>
+      <div class="field"><label for="of_items">What's in the box</label><span class="hint">One per line: item, regular price</span><textarea id="of_items" placeholder="Razor handle, $12&#10;Shave gel, $5"></textarea></div>
+      <div class="field"><label for="of_free">Free extras</label><span class="hint">One per line: item, value</span><textarea id="of_free" placeholder="Aftershave balm, $6"></textarea></div>
+      <div class="row"><div class="field"><label for="of_total">You pay</label><input id="of_total" placeholder="$5"></div>
+      <div class="field"><label for="of_was">Was</label><input id="of_was" placeholder="$26"></div>
+      <div class="field"><label for="of_button">Button</label><input id="of_button" placeholder="CLAIM OFFER"></div></div></fieldset>`;
+  $("#extras").innerHTML = x;
+  const ex = $("#example");
+  ex.innerHTML = `<option value="">New product</option>` + S.t.examples.map(e => `<option value="${esc(e.path)}">${esc(e.product)}</option>`).join("");
+  $("#startFrom").hidden = !S.t.examples.length;
+  show(2);
+  $("#s2").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+async function breakdown() {
+  const link = $("#adUrl").value.trim();
+  try {
+    const job = await api("/api/breakdown", {url: link});
+    const r = await follow(job, "Breaking down the ad");
+    $("#breakdownOut").innerHTML = `<img src="${r.sheet}" alt="Every scene of the ad" width="600" height="400" style="margin-top:12px;border-radius:6px">
+      <p class="small">${r.scenes} scenes, ${Math.round(r.seconds)} s.</p>
+      <details class="more"><summary>What's said</summary><p class="small">${esc(r.transcript)}</p></details>
+      <p class="note">To turn this into a template, open the repo in Claude Code and say "turn ${esc(r.draft)} into a template". The tool splits the ad, but deciding what each beat does in the sale still takes a person.</p>`;
+  } catch (e) { $("#breakdownOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+/* ---------- step 2: the brief ---------- */
+function setPhoto(src, label) {
+  $("#drop").classList.add("has");
+  $("#dropText").innerHTML = src ? `<img src="${src}" alt="Your product photo" width="280" height="280">` : `<strong>${esc(label)}</strong><br><span class="small muted">Added. Previews don't show for iPhone HEIC files, it still works.</span>`;
+}
+$("#photo").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { S.photoData = rd.result; S.photoPath = null; setPhoto(/heic|heif/i.test(f.type + f.name) ? "" : rd.result, f.name); };
+  rd.readAsDataURL(f);
+};
+$("#example").onchange = async e => {
+  if (!e.target.value) return;
+  const b = await api("/api/brief?path=" + encodeURIComponent(e.target.value));
+  document.querySelectorAll("[data-slot]").forEach(el => el.value = b.slots[el.dataset.slot] || "");
+  $("#look").value = b.look || "";
+  S.photoPath = b.photo_path; S.photoData = null; setPhoto(b.photo_url);
+  if (b.tweet && $("#tw_name")) { $("#tw_name").value = b.tweet.name || ""; $("#tw_handle").value = b.tweet.handle || ""; }
+  if (b.offer && $("#of_brand")) {
+    const o = b.offer, lines = a => (a || []).map(r => r.join(", ")).join("\n");
+    $("#of_brand").value = o.brand || ""; $("#of_items").value = lines(o.items); $("#of_free").value = lines(o.free);
+    $("#of_total").value = o.total || ""; $("#of_was").value = o.was || ""; $("#of_button").value = o.button || "";
+  }
+  const m = (b.disclaimer || "").match(/Not affiliated with (.+)\.$/);
+  $("#spec").checked = !!b.disclaimer || !e.target.value; $("#owner").value = m ? m[1] : "";
+};
+
+$("#briefForm").onsubmit = async e => {
+  e.preventDefault();
+  const err = $("#formErr"); err.hidden = true;
+  const slots = {}; document.querySelectorAll("[data-slot]").forEach(el => slots[el.dataset.slot] = el.value);
+  const body = {template: S.t.file, slots, look: $("#look").value, photo_data: S.photoData, photo_path: S.photoPath,
+                spec: $("#spec").checked, brand_owner: $("#owner").value};
+  if ($("#tw_name")) body.tweet = {name: $("#tw_name").value.trim(), handle: $("#tw_handle").value.trim()};
+  if ($("#of_brand")) {
+    const rows = v => v.split("\n").map(l => l.split(",").map(x => x.trim())).filter(r => r[0]).map(r => [r[0], r.slice(1).join(", ")]);
+    body.offer = {brand: $("#of_brand").value.trim(), items: rows($("#of_items").value), free: rows($("#of_free").value),
+                  total: $("#of_total").value.trim(), was: $("#of_was").value.trim(), shipping: "FREE", button: $("#of_button").value.trim() || "SHOP NOW"};
+  }
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  try {
+    S.saved = await api("/api/save", body);
+    S.out = S.saved.out;
+    S.photoPath = S.photoPath || null;
+    renderScript(S.saved);
+    show(3);
+    const r = await api("/api/results?out=" + encodeURIComponent(S.out));
+    if (r.frames.length) {
+      renderStills(r); show(r.final ? 5 : 4); if (r.final) renderResult(r);
+      const left = S.t.scenes.length - r.frames.length;  // stills already made for this product are reused
+      if (left) armPaid($("#makeStills"), `Make the ${left} missing stills`, left * 100, () => run("stills"));
+      else $("#makeStills").hidden = true;
+    } else $("#makeStills").hidden = false;
+    $("#s3").scrollIntoView({behavior: "smooth", block: "start"});
+  } catch (x) { err.textContent = x.message; err.hidden = false; }
+  finally { if (btn) btn.disabled = false; }
+};
+
+/* ---------- step 3: script ---------- */
+function renderScript(d) {
+  const total = d.script.reduce((a, s) => a + s.duration, 0);
+  $("#timeline").innerHTML = d.script.map(s => `<div style="flex:${s.duration};background:${s.color}">${esc(s.role)}</div>`).join("");
+  $("#script").innerHTML = d.script.map(s => `
+    <div class="beat">
+      <div><div class="when">${s.start.toFixed(1)}–${(s.start + s.duration).toFixed(1)} s</div>
+        <span class="tag" style="color:${s.color}">${esc(s.stage)}</span></div>
+      <div>
+        <p class="says">${s.says ? (s.talking ? '<span class="tag" style="color:var(--muted);margin:0 6px 0 0">on camera</span>' : "") + "“" + esc(s.says) + "”" : '<span class="muted">music only</span>'}</p>
+        ${s.text ? `<p class="onscreen"><b>On screen:</b> ${esc(s.text)}</p>` : ""}
+        <p class="job">${esc(s.job)}</p>
+      </div>
+    </div>`).join("");
+  const m = $("#missing");
+  m.hidden = !d.missing.length;
+  m.textContent = d.missing.length ? `Still empty: ${d.missing.map(human).join(", ")}. Fill those in above, or the ad will show the raw placeholder.` : "";
+  armPaid($("#makeStills"), `Make the stills`, S.t.stills_credits, () => run("stills"));
+  $("#makeStills").disabled = !!d.missing.length;
+}
+
+/* paid buttons: first click asks, second click spends */
+function armPaid(btn, label, cost, go) {
+  btn.className = "btn";
+  btn.innerHTML = cost ? `${label} <span class="cost">${credits(cost)}</span>` : label;
+  btn.onclick = () => {
+    if (!btn.classList.contains("confirm")) {
+      btn.classList.add("confirm");
+      btn.innerHTML = `Spend ${credits(cost)}? Click again`;
+      clearTimeout(btn._t); btn._t = setTimeout(() => armPaid(btn, label, cost, go), 6000);
+      return;
+    }
+    clearTimeout(btn._t); armPaid(btn, label, cost, go); go();
+  };
+}
+
+/* ---------- jobs ---------- */
+function follow(job, title) {
+  const box = $("#job"); box.hidden = false;
+  const t0 = Date.now();
+  document.querySelectorAll(".btn").forEach(b => b.dataset.busy = b.disabled ? "" : "1");
+  document.querySelectorAll(".btn").forEach(b => { if (b.tagName === "BUTTON") b.disabled = true; });
+  return new Promise((resolve, reject) => {
+    const tick = async () => {
+      let j; try { j = await api("/api/job/" + job.id); } catch (e) { return setTimeout(tick, 2000); }
+      const secs = Math.round((Date.now() - t0) / 1000);
+      $("#jobTitle").innerHTML = j.status === "running" ? `<span class="pulse"></span>${esc(title)}` : j.status === "done" ? `${esc(title)}: done` : `${esc(title)}: stopped`;
+      $("#jobTime").textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+      const pre = $("#jobLog"); pre.textContent = j.log.slice(-60).join("\n") || "Starting…"; pre.scrollTop = pre.scrollHeight;
+      if (j.status === "running") return setTimeout(tick, 1500);
+      document.querySelectorAll("button.btn").forEach(b => b.disabled = b.dataset.busy !== "1");
+      if (S.saved) $("#makeStills").disabled = !!S.saved.missing.length;
+      j.status === "done" ? resolve(j.result) : reject(new Error(j.log[j.log.length - 1] || "It stopped."));
+    };
+    tick();
+  });
+}
+
+async function run(mode) {
+  try {
+    const job = await api("/api/run", {template: S.t.file, brief: S.saved.brief, out: S.out, mode, confirm: true, original: S.t.original});
+    const r = await follow(job, mode === "stills" ? "Making the stills (about a minute)" : "Making the ad (5 to 15 minutes)");
+    renderStills(r); show(4);
+    if (mode === "ad" && r.final) { renderResult(r); show(5); $("#s5").scrollIntoView({behavior: "smooth"}); }
+    else $("#s4").scrollIntoView({behavior: "smooth"});
+  } catch (e) { $("#jobLog").textContent += "\n" + e.message; }
+}
+
+/* ---------- step 4: stills ---------- */
+function renderStills(r) {
+  const roles = Object.fromEntries(S.t.scenes.map(s => [s.id, s]));
+  $("#stills").innerHTML = S.t.scenes.map(s => {
+    const f = r.frames.find(x => x.id === s.id);
+    return `<figure class="still${f ? "" : " gone"}" style="margin:0">
+      ${f ? `<img src="${f.url}" alt="Still for beat ${s.id}, ${esc(s.role)}" width="180" height="180" loading="lazy">` : `<div style="aspect-ratio:1;display:grid;place-items:center" class="small muted">will be made</div>`}
+      <figcaption class="cap"><span><b>${s.id}</b> <span style="color:${s.color}">${esc(s.role)}</span></span>
+        ${f ? `<button class="btn ghost sm redo" data-id="${s.id}">Redo</button>` : ""}</figcaption></figure>`;
+  }).join("");
+  document.querySelectorAll(".redo").forEach(b => b.onclick = async () => {
+    const r2 = await api("/api/redo", {out: S.out, scene: +b.dataset.id}); renderStills(r2);
+  });
+  const missingN = S.t.scenes.length - r.frames.length;
+  armPaid($("#remakeStills"), missingN ? `Make ${missingN} new still${missingN > 1 ? "s" : ""}` : "Stills are ready", missingN * 100 || 0, () => run("stills"));
+  $("#remakeStills").disabled = !missingN;
+  armPaid($("#makeAd"), "Make the ad", S.t.ad_credits, () => run("ad"));
+  $("#makeAd").disabled = !!missingN;
+}
+
+/* ---------- step 5: result ---------- */
+function renderResult(r) {
+  $("#final").src = r.final;
+  $("#facts").innerHTML = `<dt>Length</dt><dd>${r.seconds ? r.seconds.toFixed(1) + " s" : "-"}</dd>
+    <dt>Credits used</dt><dd>${r.credits != null ? r.credits.toLocaleString() + " in total, retakes included" : "-"}</dd>
+    <dt>Folder</dt><dd><code>${esc(r.folder)}</code></dd>`;
+  $("#links").innerHTML = [
+    r.final && `<a class="btn" href="${r.final}" download>Download the ad</a>`,
+    r.breakdown && `<a class="btn ghost" href="${r.breakdown}" target="_blank" rel="noopener">Open the breakdown page</a>`,
+    r.side_by_side && `<a class="btn ghost" href="${r.side_by_side}" target="_blank" rel="noopener">Original next to yours</a>`,
+  ].filter(Boolean).join("");
+}
+
+loadTemplates().catch(e => $("#templates").innerHTML = `<p class="err">${esc(e.message)}</p>`);
+</script>
+</body>
+</html>

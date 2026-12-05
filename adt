@@ -1,5 +1,5 @@
 #!/bin/sh
-# adt breakdown | make | compare | explain
+# adt studio | breakdown | make | compare | explain
 cd "$(dirname "$0")" || exit 1
 cmd="$1"; shift
 case "$cmd" in
@@ -7,7 +7,9 @@ case "$cmd" in
   make)      exec python3 -m adtemplates.generate "$@" ;;
   compare)   exec python3 -m adtemplates.compare "$@" ;;
   explain)   exec python3 -m adtemplates.explain "$@" ;;
-  *) echo "usage: ./adt breakdown <ad video or URL> --name <name>"
+  studio)    exec python3 -m adtemplates.studio "$@" ;;
+  *) echo "usage: ./adt studio                 (the whole tool on one page)"
+     echo "       ./adt breakdown <ad video or URL> --name <name>"
      echo "       ./adt make templates/<name>.json <brief.json> [--dry-run]"
      echo "       ./adt compare <original.mp4> <new.mp4>"
      echo "       ./adt explain templates/<name>.json [--made out/<folder>]"; exit 1 ;;

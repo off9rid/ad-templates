@@ -8,6 +8,10 @@ description: Break a winning ad into a reusable template (hook, scenes, pacing, 
 Run everything from the repo root. Needs ffmpeg, yt-dlp, Python 3.9+, and a
 Magic Hour API key in `MAGIC_HOUR_API_KEY`.
 
+If the person isn't technical, start `./adt studio` and point them to
+http://127.0.0.1:8960. It does steps 3 to 6 on one page. Turning a new ad into
+a template (step 1) still happens here.
+
 ## 1. Break down an ad
 
 ```

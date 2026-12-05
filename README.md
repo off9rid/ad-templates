@@ -14,7 +14,25 @@ You need Python 3.9+, ffmpeg and yt-dlp. Optional: whisper.cpp for transcripts (
 export MAGIC_HOUR_API_KEY=mhk_live_...
 ```
 
-## Use it
+## The easy way: Studio
+
+```
+./adt studio
+```
+
+Opens a page at http://127.0.0.1:8960 that runs the whole tool without the terminal:
+
+1. Pick a template (or paste a link to a new ad to break it down).
+2. Add your product photo, what it looks like, and the lines for each slot. iPhone HEIC photos work.
+3. Check the script, beat by beat, with the job each beat does. Free.
+4. Make the stills (~100 credits each), redo any that look off.
+5. Make the ad. You get the video, the breakdown page and the original next to yours.
+
+Paid buttons ask twice before spending. Briefs and photos you add are saved in `studio/`, which isn't committed. It only listens on this computer.
+
+If you change a line, a prompt or the product photo, only the pieces made from it are remade. The rest is reused, and the old versions go to `_old/`.
+
+## Use it from the terminal
 
 ```
 # 1. break down an ad (free, runs locally)
