@@ -1,0 +1,12 @@
+#!/bin/sh
+# adt breakdown <ad> --name x | adt make <template> <brief> | adt compare <original> <new>
+cd "$(dirname "$0")" || exit 1
+cmd="$1"; shift
+case "$cmd" in
+  breakdown) exec python3 -m adtemplates.breakdown "$@" ;;
+  make)      exec python3 -m adtemplates.generate "$@" ;;
+  compare)   exec python3 -m adtemplates.compare "$@" ;;
+  *) echo "usage: ./adt breakdown <ad video or URL> --name <name>"
+     echo "       ./adt make templates/<name>.json <brief.json> [--dry-run]"
+     echo "       ./adt compare <original.mp4> <new.mp4>"; exit 1 ;;
+esac

@@ -1,0 +1,12 @@
+{
+  "product_image": "product.png",
+  "slots": {
+    "HEADER": "If my gym crush drinks from this I'm proposing",
+    "PRODUCT": "Flow Bottle",
+    "OLD": "plastic water bottle",
+    "PAIN": "It's warm in ten minutes and tastes like plastic",
+    "BENEFIT": "Keeps ice for 24 hours",
+    "TESTIMONIAL": "Honestly, it keeps my water cold all day. I take it everywhere.",
+    "OFFER": "Get yours with free shipping today"
+  }
+}
