@@ -1,0 +1,27 @@
+{
+  "product_image": "product.jpg",
+  "look": "the Every Man Jack deodorant stick from the first image (black stick, white boxed EVERY MAN JACK logo, light blue Coconut Vanilla label, clear cap)",
+  "tweet": {
+    "name": "Maddie",
+    "handle": "@maddiesaysstuff"
+  },
+  "disclaimer": "AI-generated spec ad, made with Magic Hour. Not affiliated with Every Man Jack.",
+  "slots": {
+    "HEADER": "If my man smells like coconut vanilla he is never getting rid of me",
+    "HOOK_LINE": "Okay, if my boyfriend smelled like this, I would literally live in his hoodie.",
+    "PRODUCT": "Every Man Jack",
+    "PLACE": "bathroom",
+    "OLD": "drugstore deodorants",
+    "OLD_ITEM": "generic grey gel deodorant stick",
+    "OLD_NICKNAME": "chemical stick",
+    "PAIN": "They leave white marks on your shirts and smell like a chemistry lab",
+    "BENEFIT": "Coconut vanilla, zero aluminum",
+    "SETTING": "warm golden beach sand next to a split-open coconut and a few vanilla pods, soft sunset light",
+    "TESTIMONIAL": "My old deodorant is going straight in the trash. This smells like a beach vacation, and it doesn't smell fake at all.",
+    "PROOF": "No aluminum. No parabens. No dyes.",
+    "PROOF_SHOT": "A fit shirtless man in a bright bathroom right after a shower, one arm raised, applying {PRODUCT} to his underarm, relaxed smile, candid lifestyle photo",
+    "OFFER": "Get yours at everymanjack.com",
+    "OFFER_VO": "Grab a stick at every man jack dot com",
+    "STICKER": "Find your scent"
+  }
+}

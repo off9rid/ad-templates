@@ -26,8 +26,10 @@ export MAGIC_HOUR_API_KEY=mhk_live_...
 # 3. write a brief for your product
 cat examples/flow-bottle/brief.json
 
-# 4. check the prompts, then make the ad
+# 4. check the prompts, then the still frames, then make the ad
 ./adt make templates/tweet-header-ugc.json examples/flow-bottle/brief.json --dry-run
+./adt make templates/tweet-header-ugc.json examples/flow-bottle/brief.json --frames-only
+#    look at out/.../NN_frame.png, delete any you don't like, run --frames-only again
 ./adt make templates/tweet-header-ugc.json examples/flow-bottle/brief.json
 
 # 5. try another hook (only the first shot is remade)
@@ -37,6 +39,8 @@ cat examples/flow-bottle/brief.json
 ./adt compare work/my-ad/ad.mp4 out/tweet-header-ugc-flow-bottle/final.mp4
 ```
 
+Stills are cheap and video is not, so `--frames-only` lets you fix a bad shot before paying to animate it. Finished pieces are reused on the next run.
+
 Every run also writes `brief.md`, a plain shot list you can hand to an editor.
 
 ## Templates
@@ -44,6 +48,8 @@ Every run also writes `brief.md`, a plain shot list you can hand to an editor.
 | Template | Built from | Formula |
 |---|---|---|
 | `tweet-header-ugc` | Dr. Squatch deodorant ad | tweet bar hook > old option is gross > old option gets destroyed > reveal > testimonial > offer |
+
+A template can set `"layout": "tweet"`: the ad becomes a white post card (avatar, name, handle, the tweet) with the video inside it, which is what made the original read like a post instead of an ad. Slots can have `defaults`, so older briefs keep working when a template grows.
 
 Templates hold structure only. No brand footage, logos or scripts are copied into this repo.
 

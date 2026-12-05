@@ -41,6 +41,10 @@ How to fill each field:
   `motion_prompt`, `on_screen_text`, `vo`). Each uses a different hook type: question, bold claim,
   pattern break, "POV", problem callout.
 
+- `defaults`: give new slots a default so older briefs still work.
+- For a real brand's product (spec ad), only use claims printed on the pack, and set `"disclaimer"`
+  in the brief so the small print says it's AI-made and not affiliated.
+
 Templates describe structure only. Never copy the original brand's name, logo, slogans or people.
 
 ## 2. Make an ad for a product
@@ -52,10 +56,14 @@ Write a `brief.json` next to a product photo (clean photo, plain background work
  "slots": {"PRODUCT": "...", "BENEFIT": "...", "PAIN": "...", "OFFER": "..."}}
 ```
 
-Check the prompts first (costs nothing), then make it:
+Check the prompts first (costs nothing), then the stills, then make it. After
+`--frames-only`, open every `out/<name>-<product>/NN_frame.png`. Check the product label matches
+the photo, no stray phones or hands, and the shot can actually do what the motion prompt says.
+Delete bad frames, fix the prompt, and run `--frames-only` again before paying for video.
 
 ```
 ./adt make templates/<name>.json path/to/brief.json --dry-run
+./adt make templates/<name>.json path/to/brief.json --frames-only
 ./adt make templates/<name>.json path/to/brief.json
 ./adt make templates/<name>.json path/to/brief.json --hook 2     # only re-makes the opening
 ./adt compare work/<name>/ad.mp4 out/<name>-<product>/final.mp4

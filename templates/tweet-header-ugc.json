@@ -4,12 +4,18 @@
     "brand": "Dr. Squatch (natural deodorant)",
     "url": "https://x.com/sourfraser/status/1582484261122080768",
     "duration": 54.4,
-    "note": "Condensed from 12 shots / 54 s to 8 shots / ~24 s. Structure only, nothing copied."
+    "note": "Condensed from 12 shots / 54 s to 8 shots / ~30 s. Structure only, nothing copied."
   },
   "formula": "tweet-style header that frames the whole ad > reaction hook > the old option is gross > old option gets destroyed > product reveal > nice-to-have > real-person testimonial > offer",
   "why_it_works": "The white tweet bar makes it look like a post, not an ad, so people read it. Then it trashes the thing you already use before it shows the new thing, and a regular person backs it up.",
   "aspect": "4:5",
+  "layout": "tweet",
+  "media_aspect": "1:1",
   "header": "{HEADER}",
+  "tweet": {
+    "name": "",
+    "handle": ""
+  },
   "slots": {
     "HEADER": "a cheeky first-person tweet about the product, e.g. 'If my man wears this he's definitely getting lucky tonight'",
     "PRODUCT": "product name",
@@ -19,7 +25,14 @@
     "TESTIMONIAL": "one short casual line a happy customer would say on camera",
     "OFFER": "the offer, e.g. 'Try it risk free, money-back guarantee'",
     "PLACE": "where people use it, e.g. 'bathroom', 'gym', 'kitchen'",
-    "PROOF": "a short on-screen claim, e.g. 'Works all day'"
+    "PROOF": "a short on-screen claim, e.g. 'Works all day'",
+    "HOOK_LINE": "what the person in the opening says on camera, cheeky, under 15 words",
+    "OLD_ITEM": "one of the old option, singular, for image prompts, e.g. 'generic gel deodorant stick'",
+    "OLD_NICKNAME": "a mean nickname for the old option, singular, e.g. 'stink stick'",
+    "SETTING": "a backdrop that shows off the nice extra, e.g. 'warm beach sand next to a split coconut'",
+    "PROOF_SHOT": "one sentence: a real person using {PRODUCT} the way it's meant to be used",
+    "OFFER_VO": "the offer as it should be spoken, if it differs from the on-screen text",
+    "STICKER": "short orange call-to-action tag, e.g. 'Find your scent'"
   },
   "voice": {
     "voice_name": "cv-0006",
@@ -43,11 +56,12 @@
       "shot": "split close-up, phone-camera selfie",
       "camera": "handheld",
       "uses_product": true,
-      "keyframe_prompt": "Phone-camera selfie of a young woman holding {PRODUCT} close to her face, eyes closed in exaggerated bliss, in a {PLACE}, warm light, casual UGC look",
-      "motion_prompt": "she hugs it closer, eyes flutter, small happy smile, slight handheld shake",
+      "keyframe_prompt": "Selfie-style photo seen from the phone's camera (no phone visible in the frame) of a young woman in a {PLACE}, holding {PRODUCT} up next to her cheek so the label faces the camera, big excited grin, looking straight into the camera, warm light, casual UGC look",
+      "motion_prompt": "",
       "on_screen_text": "",
-      "vo": "Okay, if my boyfriend used {PRODUCT}, I would never leave him alone.",
-      "use_ref": false
+      "vo": "{HOOK_LINE}",
+      "use_ref": false,
+      "type": "talking"
     },
     {
       "id": 2,
@@ -57,7 +71,7 @@
       "shot": "extreme macro",
       "camera": "static, slight drift",
       "uses_product": false,
-      "keyframe_prompt": "Extreme macro shot of cheap unbranded {OLD} looking worn, cracked and gross, harsh fluorescent light, plain background",
+      "keyframe_prompt": "Extreme macro shot of a cheap unbranded {OLD_ITEM} looking worn, cracked and gross, harsh fluorescent light, plain background",
       "motion_prompt": "slow drift closer, crumbs and residue flake off",
       "on_screen_text": "Most {OLD} are garbage",
       "vo": "Most {OLD} are garbage. {PAIN}.",
@@ -71,10 +85,10 @@
       "shot": "low ground-level wide",
       "camera": "static",
       "uses_product": false,
-      "keyframe_prompt": "Ground-level shot on a garage floor: a plain unbranded {OLD} with big cartoon googly eyes and a nervous mouth, a car tire right behind it",
+      "keyframe_prompt": "Ground-level shot on a garage floor: a plain unbranded {OLD_ITEM} with big cartoon googly eyes and a nervous mouth stands upright in the path of a car, the front tire directly behind it and about to roll over it",
       "motion_prompt": "the car tire rolls forward and crushes it, debris bursts out",
-      "on_screen_text": "Give your old {OLD} the boot",
-      "vo": "So give your old {OLD} the boot.",
+      "on_screen_text": "Give your old {OLD_NICKNAME} the boot",
+      "vo": "So give your old {OLD_NICKNAME} the boot.",
       "use_ref": true
     },
     {
@@ -99,11 +113,12 @@
       "shot": "product in nature, close",
       "camera": "slow orbit",
       "uses_product": true,
-      "keyframe_prompt": "{PRODUCT} resting on bright green moss and smooth pebbles outdoors, fresh natural light, dewy",
-      "motion_prompt": "slow orbit around the product, a leaf drifts past",
+      "keyframe_prompt": "{PRODUCT} resting on {SETTING}",
+      "motion_prompt": "slow orbit around the product, light shifts across it",
       "on_screen_text": "{BENEFIT}",
       "vo": "{BENEFIT}.",
-      "use_ref": false
+      "use_ref": false,
+      "sticker": "{STICKER}"
     },
     {
       "id": 6,
@@ -128,10 +143,10 @@
       "shot": "medium, lifestyle",
       "camera": "slow push-in",
       "uses_product": true,
-      "keyframe_prompt": "A fit man in a bright {PLACE} happily using {PRODUCT} the way it is meant to be used, candid lifestyle photo",
+      "keyframe_prompt": "{PROOF_SHOT}",
       "motion_prompt": "he uses the product naturally and smiles, gentle camera push-in",
       "on_screen_text": "{PROOF}",
-      "vo": "",
+      "vo": "{PROOF}",
       "use_ref": false
     },
     {
@@ -145,28 +160,40 @@
       "keyframe_prompt": "Close-up hero shot of {PRODUCT} on a dark textured surface, warm dramatic side light",
       "motion_prompt": "slow pull-back revealing the product, warm light sweeps across",
       "on_screen_text": "{OFFER}",
-      "vo": "{OFFER}.",
-      "use_ref": false
+      "vo": "{OFFER_VO}.",
+      "use_ref": false,
+      "sticker": "{STICKER}"
     }
   ],
   "hooks": [
     {
-      "keyframe_prompt": "Phone-camera selfie of a young woman looking shocked at the camera, holding {PRODUCT}, bedroom background, casual UGC look",
-      "motion_prompt": "she leans into the camera, eyebrows raised, handheld",
+      "keyframe_prompt": "Selfie-style photo seen from the phone's camera (no phone visible in the frame) of a young woman looking shocked into the camera, holding {PRODUCT} up so the label faces the camera, bedroom background, casual UGC look",
+      "motion_prompt": "",
       "on_screen_text": "",
       "vo": "Wait. Why did nobody tell me about {PRODUCT}?"
     },
     {
-      "keyframe_prompt": "Close-up of a hand dropping a plain unbranded {OLD} into a kitchen trash can, {PRODUCT} held in the other hand, bright kitchen",
-      "motion_prompt": "the old one falls into the trash, the hand lifts the new product into frame",
+      "type": "vo",
+      "keyframe_prompt": "Close-up over a kitchen trash can: one hand drops a cheap unbranded {OLD_ITEM} into the trash, the other hand holds {PRODUCT} up toward the camera, bright kitchen",
+      "motion_prompt": "the old one falls into the trash bin, then the hand holding the new product lifts it toward the camera",
       "on_screen_text": "",
-      "vo": "I threw out my {OLD} and I'm never going back."
+      "vo": "I threw my {OLD} in the trash and I'm never going back."
     },
     {
-      "keyframe_prompt": "POV phone shot of a young man holding {PRODUCT} toward the camera in a bathroom mirror, grinning",
-      "motion_prompt": "he wiggles the product at the camera, laughs, handheld",
+      "keyframe_prompt": "Selfie-style photo seen from the phone's camera (no phone visible in the frame) of a young man in a {PLACE} holding {PRODUCT} up next to his face, grinning, natural light",
+      "motion_prompt": "",
       "on_screen_text": "",
       "vo": "POV: you finally stopped using {OLD}."
     }
-  ]
+  ],
+  "defaults": {
+    "HOOK_LINE": "Okay, if my boyfriend used {PRODUCT}, I would never leave him alone.",
+    "OLD_ITEM": "{OLD}",
+    "OLD_NICKNAME": "{OLD}",
+    "OFFER_VO": "{OFFER}",
+    "STICKER": "",
+    "SETTING": "bright green moss and smooth pebbles outdoors, fresh natural light, dewy",
+    "PROOF_SHOT": "A fit man in a bright {PLACE} happily using {PRODUCT} the way it is meant to be used, candid lifestyle photo"
+  },
+  "disclaimer": ""
 }

@@ -37,11 +37,17 @@ FONT = "/System/Library/Fonts/Supplemental/Arial Black.ttf"
 FONT_BOLD = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 FONT_PLAIN = "/System/Library/Fonts/Supplemental/Arial.ttf"
 SIZE = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080), "4:5": (1080, 1350)}
-TEXT_Y = {"top": 0.24, "center": 0.5, "bottom": 0.8}
+TEXT_Y = {"top": 0.24, "center": 0.5, "bottom": 0.74}
 
 
 def fill(text, slots):
-    return re.sub(r"\{([A-Z_]+)\}", lambda m: slots.get(m.group(1), m.group(0)), text or "")
+    for _ in range(2):  # twice, so a default like "{OFFER}" can point at another slot
+        text = re.sub(r"\{([A-Z_]+)\}", lambda m: slots.get(m.group(1), m.group(0)), text or "")
+    return text
+
+
+def wrap(text, width):
+    return "\n".join(textwrap.wrap(text, width))
 
 
 def slug(s):
@@ -64,6 +70,20 @@ def speech_end(path):
     if starts and (len(ends) < len(starts)):  # clip ends in silence
         return starts[-1]
     return total
+
+
+def speech_start(path):
+    """Time the first real sound starts in a clip, skipping clicks shorter than 0.15 s."""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "silencedetect=n=-35dB:d=0.3",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    starts = [max(0.0, float(x)) for x in re.findall(r"silence_start: (-?[\d.]+)", err)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", err)]
+    sound = [(0.0, starts[0])] if starts and starts[0] > 0 else []  # stretches of sound between silences
+    sound += [(e, starts[i + 1] if i + 1 < len(starts) else length(path)) for i, e in enumerate(ends)]
+    for a, b in sound:
+        if b - a >= 0.15:
+            return max(0.0, a - 0.12)
+    return 0.0
 
 
 def loudness_fix(path, target=-14.0):
@@ -95,16 +115,20 @@ def keyframe_prompt(scene, aspect):
     if scene.get("_ref"):
         p += (" Use the last image only as a guide for camera angle, framing and lighting. Do not copy "
               "its people, brand, logos or text.")
-    return p + f" Photorealistic vertical ad frame, {aspect}. No captions, no added text."
+    shape = {"1:1": "square", "16:9": "horizontal"}.get(aspect, "vertical")
+    return p + f" Photorealistic {shape} ad frame, {aspect}. No captions, no added text."
 
 
 class Run:
     def __init__(self, template, brief, args):
         self.t, self.args = template, args
-        self.slots = brief["slots"]
+        self.slots = {**template.get("defaults", {}), **brief["slots"]}
+        self.brief = brief
         self.product = (pathlib.Path(args.brief).parent / brief["product_image"]).resolve()
         self.voice = brief.get("voice_name") or template["voice"].get("voice_name", "cv-0006")
         self.aspect = template.get("aspect", "9:16")
+        # the shape the AI makes; differs from the final ad when the video sits inside a tweet card
+        self.media_aspect = template.get("media_aspect", self.aspect)
         self.out = ROOT / "out" / f"{template['name']}-{slug(self.slots.get('PRODUCT', 'product'))}"
         self.out.mkdir(parents=True, exist_ok=True)
         self.credits = {}
@@ -126,6 +150,7 @@ class Run:
             s["motion"] = fill(s["motion_prompt"], look)
             s["text"] = fill(s.get("on_screen_text", ""), self.slots)
             s["line"] = fill(s.get("vo", ""), self.slots)
+            s["sticker"] = fill(s.get("sticker", ""), self.slots)
             ref = ROOT / s["ref_frame"] if s.get("ref_frame") else None
             # only use the original frame as a guide when the template allows it: frames that
             # show the original product can leak its logo into the new one
@@ -148,12 +173,12 @@ class Run:
             images.append(mh.upload(s["_ref"]))
         if not images:  # nothing to edit from, generate from text
             body = {"name": f"{self.out.name} s{s['id']} frame", "image_count": 1,
-                    "aspect_ratio": self.aspect, "style": {"prompt": keyframe_prompt(s, self.aspect)}}
+                    "aspect_ratio": self.media_aspect, "style": {"prompt": keyframe_prompt(s, self.media_aspect)}}
             _, c = mh.run("image", "/ai-image-generator", body, out)
         else:
             body = {"name": f"{self.out.name} s{s['id']} frame", "model": self.args.image_model,
-                    "aspect_ratio": self.aspect, "resolution": "1k",
-                    "style": {"prompt": keyframe_prompt(s, self.aspect)},
+                    "aspect_ratio": self.media_aspect, "resolution": "1k",
+                    "style": {"prompt": keyframe_prompt(s, self.media_aspect)},
                     "assets": {"image_file_paths": images}}
             _, c = mh.run("image", "/ai-image-editor", body, out)
         self.cost(f"s{s['id']} frame", c)
@@ -209,25 +234,67 @@ class Run:
             self.log("  music done")
         return out
 
-    # ---- assembly ----------------------------------------------------------
-    def render_scene(self, s, clip):
-        w, h = SIZE.get(self.aspect, (1080, 1920))
-        out = self.out / f"{s['id']:02d}_final{s.get('_tag', '')}.mp4"
-        vf = [f"scale={w}:{h}:force_original_aspect_ratio=increase", f"crop={w}:{h}", "fps=30", "setsar=1"]
-        header = fill(self.t.get("header", ""), self.slots)
-        if header:  # tweet-style text bar across the top, stays on the whole ad
-            hf = self.out / "header.txt"
-            hf.write_text("\n".join(textwrap.wrap(header, 34)))
-            hs = int(w * 0.042)
-            vf.append(f"drawbox=x=0:y=0:w=iw:h=ih*0.15:color=white:t=fill,"
-                      f"drawtext=fontfile='{FONT_PLAIN}':textfile='{hf}':fontsize={hs}:fontcolor=black:"
-                      f"line_spacing={hs // 4}:x=w*0.06:y=h*0.075-text_h/2")
+    # ---- tweet card --------------------------------------------------------
+    def avatar(self, first_frame):
+        """Profile picture for the tweet card: the brief's own, or a headshot of the hook's person."""
+        tw = self.t.get("tweet", {})
+        if self.brief.get("avatar"):
+            return (pathlib.Path(self.args.brief).parent / self.brief["avatar"]).resolve()
+        out = self.out / "avatar.png"
+        if not out.exists():
+            body = {"name": f"{self.out.name} avatar", "model": self.args.image_model, "aspect_ratio": "1:1",
+                    "resolution": "1k", "assets": {"image_file_paths": [mh.upload(first_frame)]},
+                    "style": {"prompt": tw.get("avatar_prompt", "Tight square profile-picture headshot of the same "
+                              "person from this image, friendly smile, simple background, casual phone photo. "
+                              "No text.")}}
+            _, c = mh.run("image", "/ai-image-editor", body, out)
+            self.cost("avatar", c)
+        return out
+
+    def card(self, w, h, avatar):
+        """White tweet card: avatar, name, handle, the tweet text, and a slot below it for the video.
+        Returns the card image, a mask that rounds the video's corners, and where the video goes."""
+        tw = {**self.t.get("tweet", {}), **self.brief.get("tweet", {})}
+        m = int(w * 0.037)  # outer margin
+        av = int(w * 0.104)
+        lines = textwrap.wrap(fill(self.t.get("header", ""), self.slots), 38)
+        fs, lh = int(w * 0.045), int(w * 0.045 * 1.3)
+        ty = m + av + int(w * 0.03)
+        my = ty + len(lines) * lh + int(w * 0.02)
+        box = (m, my, w - 2 * m, (h - my - m) // 2 * 2)
+        tf = self.out / "header.txt"
+        tf.write_text("\n".join(lines))
+        name = (tw.get("name") or "").replace("'", "’").replace(":", "\\:")
+        handle = (tw.get("handle") or "").replace(":", "\\:")
+        card = self.out / "card.png"
+        r = av // 2
+        fc = (f"[1:v]scale={av}:{av}:force_original_aspect_ratio=increase,crop={av}:{av},format=rgba,"
+              f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*lte(hypot(X-{r},Y-{r}),{r})'[av];"
+              f"[0:v][av]overlay={m}:{m},"
+              f"drawtext=fontfile='{FONT_BOLD}':text='{name}':fontsize={int(w * 0.037)}:fontcolor=0x0F1419:"
+              f"x={m + av + m // 2}:y={m + int(av * 0.14)},"
+              f"drawtext=fontfile='{FONT_PLAIN}':text='{handle}':fontsize={int(w * 0.032)}:fontcolor=0x536471:"
+              f"x={m + av + m // 2}:y={m + int(av * 0.56)},"
+              f"drawtext=fontfile='{FONT_PLAIN}':textfile='{tf}':fontsize={fs}:fontcolor=0x0F1419:"
+              f"line_spacing={lh - fs}:x={m}:y={ty}")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=white:s={w}x{h}", "-i", str(avatar),
+                        "-filter_complex", fc, "-frames:v", "1", str(card)], check=True)
+        mask = self.out / "corners.png"
+        R = int(w * 0.026)
+        a = (f"255*gt(hypot(max(0,max({R}-X,X-(W-1-{R}))),max(0,max({R}-Y,Y-(H-1-{R})))),{R})")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=white:s={box[2]}x{box[3]}",
+                        "-vf", f"format=rgba,geq=r=255:g=255:b=255:a='{a}'", "-frames:v", "1", str(mask)], check=True)
+        return card, mask, box
+
+    def overlays(self, s, w, h):
+        """Captions, sticker and disclaimer, drawn onto a w x h picture."""
+        vf = []
         if s["text"]:
             tf = self.out / f"{s['id']:02d}_text.txt"
             cap = self.t["captions"]
             boxed = cap.get("style") == "box"
             txt = s["text"].upper() if cap.get("uppercase", True) else s["text"]
-            tf.write_text("\n".join(textwrap.wrap(txt, 26 if boxed else 16)))
+            tf.write_text(wrap(txt, 26 if boxed else 16))
             y = TEXT_Y.get(cap.get("position", "center"), 0.42)
             if boxed:  # small white text on a dark see-through box
                 fs = int(w * 0.048)
@@ -239,7 +306,57 @@ class Run:
                 vf.append(f"drawtext=fontfile='{FONT}':textfile='{tf}':fontsize={fs}:fontcolor=white:"
                           f"borderw={max(4, fs // 10)}:bordercolor=black:line_spacing={fs // 5}:"
                           f"text_align=center:x=(w-text_w)/2:y=h*{y}-text_h/2")
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(clip), "-t", f"{s['final']:.3f}",
+        if s.get("sticker"):  # little orange call-to-action tag in the corner
+            sf = self.out / f"{s['id']:02d}_sticker.txt"
+            sf.write_text(s["sticker"])
+            fs = int(w * 0.036)
+            vf.append(f"drawtext=fontfile='{FONT_BOLD}':textfile='{sf}':fontsize={fs}:fontcolor=white:"
+                      f"box=1:boxcolor=0xF26B1D:boxborderw={fs // 2}:x=w-text_w-{int(w * 0.05)}:"
+                      f"y=h-text_h-{int(h * 0.075)}")
+        disc = fill(self.brief.get("disclaimer") or self.t.get("disclaimer", ""), self.slots)
+        if disc:  # small print, like the paid-actor line on real ads
+            df = self.out / "disclaimer.txt"
+            df.write_text(wrap(disc, 80))
+            fs = int(w * 0.02)
+            vf.append(f"drawtext=fontfile='{FONT_PLAIN}':textfile='{df}':fontsize={fs}:fontcolor=white@0.9:shadowcolor=black@0.7:shadowx=1:shadowy=1:"
+                      f"text_align=center:x=(w-text_w)/2:y=h-text_h-{int(h * 0.02)}")
+        return vf
+
+    # ---- assembly ----------------------------------------------------------
+    def render_scene(self, s, clip):
+        if self.t.get("layout") == "tweet":
+            return self.render_tweet_scene(s, clip)
+        return self.render_plain_scene(s, clip)
+
+    def render_tweet_scene(self, s, clip):
+        w, h = SIZE.get(self.aspect, (1080, 1920))
+        card, mask, (x, y, bw, bh) = self._card
+        out = self.out / f"{s['id']:02d}_final{s.get('_tag', '')}.mp4"
+        media = ",".join([f"scale={bw}:{bh}:force_original_aspect_ratio=increase", f"crop={bw}:{bh}", "fps=30",
+                          "setsar=1", *self.overlays(s, bw, bh)])
+        fc = (f"[1:v]{media}[m];[m][2:v]overlay=0:0[mm];[0:v][mm]overlay={x}:{y}:shortest=1,"
+              f"fps=30,format=yuv420p[v]")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(card), "-ss", f"{s.get('_ss', 0):.3f}", "-i", str(clip),
+                        "-loop", "1", "-i", str(mask), "-filter_complex", fc, "-map", "[v]",
+                        "-t", f"{s['final']:.3f}", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                        "-pix_fmt", "yuv420p", str(out)], check=True)
+        return out
+
+    def render_plain_scene(self, s, clip):
+        w, h = SIZE.get(self.aspect, (1080, 1920))
+        out = self.out / f"{s['id']:02d}_final{s.get('_tag', '')}.mp4"
+        vf = [f"scale={w}:{h}:force_original_aspect_ratio=increase", f"crop={w}:{h}", "fps=30", "setsar=1"]
+        header = fill(self.t.get("header", ""), self.slots)
+        if header:  # tweet-style text bar across the top, stays on the whole ad
+            hf = self.out / "header.txt"
+            hf.write_text("\n".join(textwrap.wrap(header, 34)))
+            hs = int(w * 0.042)
+            vf.append(f"drawbox=x=0:y=0:w=iw:h=ih*0.15:color=white:t=fill,"
+                      f"drawtext=fontfile='{FONT_PLAIN}':textfile='{hf}':fontsize={hs}:fontcolor=black:"
+                      f"line_spacing={hs // 4}:x=w*0.06:y=h*0.075-text_h/2")
+        vf += self.overlays(s, w, h)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{s.get('_ss', 0):.3f}", "-i", str(clip),
+                        "-t", f"{s['final']:.3f}",
                         "-vf", ",".join(vf), "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
                         "-pix_fmt", "yuv420p", str(out)], check=True)
         return out
@@ -295,7 +412,7 @@ class Run:
         if self.args.dry_run:
             for s in self.scenes:
                 print(f"\nscene {s['id']} [{s.get('role', '')}] {s['duration']}s"
-                      f"\n  frame : {keyframe_prompt(s, self.aspect)}\n  motion: {s['motion']}"
+                      f"\n  frame : {keyframe_prompt(s, self.media_aspect)}\n  motion: {s['motion']}"
                       f"\n  text  : {s['text']}\n  vo    : {s['line']}")
             return
         self.log(f"Making {len(self.scenes)} scenes -> {self.out}")
@@ -303,6 +420,12 @@ class Run:
         with cf.ThreadPoolExecutor(8) as ex:
             frames = list(ex.map(lambda s: self.keyframe(s, product_fp), self.scenes))
             vos = list(ex.map(self.voiceover, self.scenes))
+        if self.t.get("layout") == "tweet":
+            w, h = SIZE.get(self.aspect, (1080, 1920))
+            self._card = self.card(w, h, self.avatar(frames[0]))
+        if self.args.frames_only:
+            self.log(f"Frames and voiceovers are in {self.out}. Delete any frame you don't like and run again.")
+            return
         # a scene stretches if its new voiceover line runs longer than the original shot
         for s, vo in zip(self.scenes, vos):
             if s.get("type") == "talking":  # rough speaking time, ~2.6 words a second
@@ -316,9 +439,11 @@ class Run:
             music = fut_music.result()
         for i, (s, c) in enumerate(zip(self.scenes, clips)):
             if s.get("type") == "talking":  # keep the full spoken line, use the clip's own audio
-                s["final"] = min(length(c), speech_end(c) + 0.35)  # cut the dead air after the line
+                s["_ss"] = speech_start(c)  # cut the dead air before and after the line
+                s["final"] = min(length(c), speech_end(c) + 0.35) - s["_ss"]
                 wav = self.out / f"{s['id']:02d}_talk{s.get('_tag', '')}.wav"
-                subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(c), "-vn", "-t", f"{s['final']:.3f}",
+                subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{s['_ss']:.3f}", "-i", str(c), "-vn",
+                                "-t", f"{s['final']:.3f}",
                                 str(wav)], check=True)
                 vos[i] = wav
         total = sum(s["final"] for s in self.scenes)
@@ -348,11 +473,13 @@ def main(argv=None):
     ap.add_argument("--hook", type=int, default=0,
                     help="use hook variant N from the template; only the opening scene is remade")
     ap.add_argument("--dry-run", action="store_true", help="print the filled-in prompts, spend nothing")
+    ap.add_argument("--frames-only", action="store_true",
+                    help="stop after the still frames and voiceovers so you can check them before paying for video")
     a = ap.parse_args(argv)
     template = json.loads(pathlib.Path(a.template).read_text())
     brief = json.loads(pathlib.Path(a.brief).read_text())
     missing = {m for s in template["scenes"] for f in ("keyframe_prompt", "motion_prompt", "vo", "on_screen_text")
-               for m in re.findall(r"\{([A-Z_]+)\}", s.get(f) or "")} - set(brief["slots"])
+               for m in re.findall(r"\{([A-Z_]+)\}", s.get(f) or "")} - set(brief["slots"]) - set(template.get("defaults", {}))
     if missing:
         sys.exit(f"brief.json is missing slots: {', '.join(sorted(missing))}")
     Run(template, brief, a).go()
