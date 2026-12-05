@@ -1,0 +1,26 @@
+#!/bin/sh
+# One-time setup for ad-templates, then opens Studio. Works on Mac and Linux.
+cd "$(dirname "$0")" || exit 1
+need=""
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null || need="$need python3"
+command -v ffmpeg >/dev/null 2>&1 || need="$need ffmpeg"
+command -v yt-dlp >/dev/null 2>&1 || need="$need yt-dlp"
+if [ -n "$need" ]; then
+  echo "This needs:$need"
+  if command -v brew >/dev/null 2>&1; then
+    printf "Install them with Homebrew now? [y/N] "
+    read -r answer
+    case "$answer" in
+      y|Y) brew install $need || exit 1 ;;
+      *) echo "Install them, then run ./setup again."; exit 1 ;;
+    esac
+  elif command -v apt-get >/dev/null 2>&1; then
+    echo "Run:  sudo apt-get install -y python3 ffmpeg && python3 -m pip install --user yt-dlp"
+    echo "Then run ./setup again."; exit 1
+  else
+    echo "Install them, then run ./setup again. (Windows: use WSL.)"; exit 1
+  fi
+fi
+chmod +x adt
+echo "All set. Opening Studio. It will ask for your Magic Hour API key the first time."
+exec ./adt studio "$@"

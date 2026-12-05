@@ -1,38 +1,65 @@
 # ad-templates
 
-Take an ad that already works, break it into a template, then remake it for your own product.
+Remake a winning ad for your own product. Pick an ad that already sells, add a photo of your product, and get the same ad back, made for you, with a page that explains why every beat works.
 
-A template is a JSON file: the hook, every shot, how long each one runs, what the camera does, the text on screen, the voiceover, the music. The parts that change per product are slots like `{PRODUCT}` and `{PAIN}`. Fill the slots once and you get a full ad. Swap the opening with `--hook 2` and only the first shot gets remade.
+![Four frames from an ad made with this tool](docs/example-ad.jpg)
 
-Video, images, voice and music come from the [Magic Hour API](https://magichour.ai/api).
+*Made from one phone photo of a deodorant stick, using the structure of a Dr. Squatch ad. Spec ad, not affiliated with Every Man Jack.*
 
-## Setup
+## Start in 2 minutes
 
-You need Python 3.9+, ffmpeg and yt-dlp. Optional: whisper.cpp for transcripts (`WHISPER_MODEL=/path/to/ggml-model.bin`).
-
-```
-export MAGIC_HOUR_API_KEY=mhk_live_...
-```
-
-## The easy way: Studio
+You need a Mac or Linux (on Windows, use WSL) and a [Magic Hour API key](https://magichour.ai/developer). Every image, video, voice and music track is made with the [Magic Hour API](https://magichour.ai/api) on your own account.
 
 ```
-./adt studio
+git clone https://github.com/off9rid/ad-templates
+cd ad-templates
+./setup
 ```
 
-Opens a page at http://127.0.0.1:8960 that runs the whole tool without the terminal:
+`./setup` checks for Python 3.9+, ffmpeg and yt-dlp (and offers to install them with Homebrew), then opens Studio in your browser. Paste your API key once and you're in.
 
-1. Pick a template (or paste a link to a new ad to break it down).
-2. Add your product photo, what it looks like, and the lines for each slot. iPhone HEIC photos work.
-3. Check the script, beat by beat, with the job each beat does. Free. Hit **Edit the structure** to change what any beat says, shows and does, its length and order, add or delete beats, or add your own `{SLOTS}`. It saves as your own template (in `studio/templates/`), the original stays untouched, and beats you didn't change reuse their stills.
-4. Make the stills (~100 credits each), redo any that look off.
-5. Make the ad. You get the video, the breakdown page and the original next to yours.
+Use Claude Code? Open this folder and say "remake this ad for my product". The skill in `.claude/skills/ad-templates` runs the same tool.
 
-Paid buttons ask twice before spending. Briefs and photos you add are saved in `studio/`, which isn't committed. It only listens on this computer.
+## Studio
 
-If you change a line, a prompt or the product photo, only the pieces made from it are remade. The rest is reused, and the old versions go to `_old/`.
+1. **Pick an ad.** Three templates come with it. Paste a link to any other ad (X, TikTok, YouTube, Meta Ad Library) to break it into beats with the words transcribed.
+2. **Add your product.** A photo (iPhone HEIC is fine), what it looks like, and your lines: the pain, the offer, the testimonial.
+3. **Check the script.** Every beat with its timing, what's said, what's on screen, and the job it does in the sale. Free.
+
+   ![The script, beat by beat](docs/studio-script.png)
+
+   Hit **Edit the structure** to change what any beat says, shows and does, its length and order, or add and delete beats. New `{SLOTS}` you type become fields for your product. It saves as your own template and the original stays untouched.
+
+   ![Editing the structure](docs/studio-edit.png)
+
+4. **Check the stills.** One still per shot. Redo any that look off before paying for video.
+
+   ![The stills](docs/studio-stills.jpg)
+
+5. **Get the ad.** The video, the breakdown page, and the original next to yours.
+
+If you change a line, a prompt or the product photo, only the pieces made from it are remade. Everything else is reused.
+
+## What it costs
+
+| Step | Credits |
+|---|---|
+| Check the script, edit the structure, break down an ad | free |
+| Stills | about 100 each (7 to 9 per ad) |
+| A full ad, about 30 to 35 s | about 3,000 to 4,000 (the one above: 3,579 with retakes) |
+
+Buttons that spend credits ask twice.
+
+## Privacy and safety
+
+- Runs only on your computer. Your key is saved in `~/.magichour_key`, readable only by you, and is only ever sent to Magic Hour.
+- Studio only answers on `127.0.0.1` and every call needs a token that only its own page has, so a website you visit can't start a job on your account.
+- Your product photos and briefs stay in `studio/` and `out/`, which git ignores.
+- The original ads aren't in this repo. Studio downloads them from their public links when you click "Get the original ad", to use as framing guides and for the side-by-side.
 
 ## Use it from the terminal
+
+Needs Python 3.9+, ffmpeg and yt-dlp, and your key in `MAGIC_HOUR_API_KEY` or `~/.magichour_key`. Optional: whisper.cpp for transcripts (`WHISPER_MODEL=/path/to/ggml-model.bin`).
 
 ```
 # 1. break down an ad (free, runs locally)

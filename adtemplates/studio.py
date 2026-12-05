@@ -6,20 +6,30 @@ Pick a template, add your product photo and lines, check the script (free), make
 (cheap), redo any you don't like, then make the ad. You get the video, the breakdown page and
 the side-by-side. Paste a link to a new ad to break it down. Runs only on this computer.
 Briefs and product photos you add here are saved in studio/ (not committed).
+
+    ./adt studio --port 8961 --no-open
+
+Safety: it only answers on 127.0.0.1, checks the Host header (so other sites can't reach it
+through DNS tricks), and every API call needs a token that only the page it serves knows,
+so a web page you visit can't start jobs that spend your credits.
 """
 import base64
 import copy
 import http.server
 import json
 import mimetypes
+import os
 import pathlib
 import re
+import secrets
 import shutil
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 import uuid
 import webbrowser
 
@@ -32,6 +42,10 @@ PAGE = pathlib.Path(__file__).with_name("studio.html")
 MINE = STUDIO / "templates"  # templates you edited on the page (local, not committed)
 EDITABLE = ("role", "duration", "vo", "on_screen_text", "keyframe_prompt", "motion_prompt", "job")
 PORT = 8960
+TOKEN = secrets.token_urlsafe(24)
+HOSTS = set()  # filled in main() once the port is known
+KEY_FILE = pathlib.Path(os.getenv("MAGIC_HOUR_KEY_FILE", "~/.magichour_key")).expanduser()
+TOOLS = ("ffmpeg", "ffprobe", "yt-dlp")
 FIELDS = ("keyframe_prompt", "motion_prompt", "vo", "on_screen_text")
 FRAME_CREDITS = 100   # one still, from past runs
 AD_CREDITS = (3000, 4000)  # a full ad, from past runs (Every Man Jack: 3,579)
@@ -74,11 +88,13 @@ def template_info(path):
         if not set(req) - set(brief.get("slots", {})) and (b.parent / brief.get("product_image", "")).is_file():
             examples.append({"path": rel(b), "product": brief["slots"].get("PRODUCT", b.parent.name)})
     src = ROOT / pathlib.Path(t["scenes"][0].get("ref_frame", "x/x/x")).parent.parent / "ad.mp4"
+    work = t.get("source", {}).get("work")
+    fetchable = bool(work and t["source"].get("url") and not (ROOT / "work" / work / "frames").is_dir())
     return {"file": rel(path), "name": t["name"], "mine": MINE in path.parents, "based_on": t.get("based_on", ""), "source": t.get("source", {}), "formula": t.get("formula", ""),
             "why": t.get("why_it_works", ""), "aspect": t.get("aspect", "9:16"), "layout": t.get("layout", ""),
             "levers": t.get("levers", {}), "hooks": len(t.get("hooks", [])), "scenes": scenes, "slots": slots,
             "seconds": round(sum(s["duration"] for s in t["scenes"]), 1), "examples": examples,
-            "original": url(src) if src.exists() else "", "stills_credits": FRAME_CREDITS * len(t["scenes"]),
+            "original": url(src) if src.exists() else "", "fetchable": fetchable, "stills_credits": FRAME_CREDITS * len(t["scenes"]),
             "ad_credits": AD_CREDITS}
 
 
@@ -196,6 +212,37 @@ def seed(t, out):
     (out / "made_from.json").write_text(json.dumps({new: k for new, (n, k) in moved.items()}, indent=1, sort_keys=True))
 
 
+# ---- setup: API key and tools ----------------------------------------------
+def key_status():
+    k = os.getenv("MAGIC_HOUR_API_KEY") or (KEY_FILE.read_text().strip() if KEY_FILE.exists() else "")
+    return {"set": bool(k), "hint": f"…{k[-4:]}" if k else "", "from": "environment" if os.getenv("MAGIC_HOUR_API_KEY") else str(KEY_FILE)}
+
+
+def save_key(k):
+    k = (k or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_\-]{16,200}", k):
+        raise ValueError("That doesn't look like a Magic Hour API key.")
+    # ask for a project that doesn't exist: a bad key gets 401, a good one gets 404. Costs nothing.
+    req = urllib.request.Request("https://api.magichour.ai/v1/video-projects/studio-key-check",
+                                 headers={"Authorization": f"Bearer {k}"})
+    try:
+        urllib.request.urlopen(req, timeout=15)
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise ValueError("Magic Hour didn't accept that key. Copy it again from your developer page.")
+    except urllib.error.URLError:
+        raise ValueError("Couldn't reach Magic Hour to check the key. Are you online?")
+    KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    KEY_FILE.write_text(k)
+    KEY_FILE.chmod(0o600)  # only you can read it
+    return key_status()
+
+
+def health():
+    missing = [t for t in TOOLS if not shutil.which(t)]
+    return {"missing": missing, "key": key_status()}
+
+
 # ---- jobs (one at a time) --------------------------------------------------
 def busy():
     return any(j["status"] == "running" for j in JOBS.values())
@@ -243,9 +290,12 @@ def save_brief(data):
         if ext in ("jpg",):
             raw.replace(dst)
         else:  # heic/png/webp from a phone or browser: one format everywhere
-            subprocess.run(["sips", "-s", "format", "jpeg", str(raw), "--out", str(dst)], check=True,
-                           capture_output=True)
+            conv = (["sips", "-s", "format", "jpeg", str(raw), "--out", str(dst)] if shutil.which("sips")
+                    else ["ffmpeg", "-y", "-v", "error", "-i", str(raw), str(dst)])
+            done = subprocess.run(conv, capture_output=True)
             raw.unlink()
+            if done.returncode != 0:
+                raise ValueError("Couldn't read that photo. Try a JPG or PNG.")
         brief["product_image"] = dst.name
     elif data.get("photo_path"):  # reuse the photo of a saved brief
         src = ROOT / data["photo_path"]
@@ -304,6 +354,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def allowed(self, q):
+        """Only this page may call the API: right Host (blocks DNS rebinding) and the session token."""
+        if self.headers.get("Host", "") not in HOSTS:
+            self.send(403, {"error": "wrong host"})
+            return False
+        if urllib.parse.urlparse(self.path).path.startswith("/api/") and \
+                not secrets.compare_digest(self.headers.get("X-Studio-Token") or q.get("k", ""), TOKEN):
+            self.send(403, {"error": "Reload the Studio page."})
+            return False
+        return True
+
     def file(self, rel_path):
         p = (ROOT / rel_path).resolve()
         ok = p.is_file() and ROOT in p.parents and not any(part.startswith(".") for part in p.relative_to(ROOT).parts)
@@ -332,9 +393,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = dict(urllib.parse.parse_qsl(u.query))
+        if not self.allowed(q):
+            return
         try:
             if u.path == "/":
-                return self.send(200, PAGE.read_text(), "text/html; charset=utf-8")
+                return self.send(200, PAGE.read_text().replace("__STUDIO_TOKEN__", TOKEN), "text/html; charset=utf-8")
+            if u.path == "/api/health":
+                return self.send(200, health())
             if u.path == "/file":
                 return self.file(q.get("p", ""))
             if u.path == "/api/templates":
@@ -362,8 +427,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
+        if not self.allowed({}):
+            return
         try:
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            if u.path == "/api/key":
+                return self.send(200, save_key(data.get("key")))
             if u.path == "/api/save":
                 return self.send(200, save_brief(data))
             if u.path == "/api/template":
@@ -378,6 +447,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 tpl, brief, mode = data["template"], data["brief"], data["mode"]
                 if mode != "script" and not data.get("confirm"):
                     return self.send(400, {"error": "Paid steps need confirm: true."})
+                if not key_status()["set"]:
+                    return self.send(400, {"error": "Add your Magic Hour API key first (top of the page)."})
                 gen = [*py, "adtemplates.generate", tpl, brief]
                 out = data["out"]
                 seed(json.loads((ROOT / tpl).read_text()), out)
@@ -393,6 +464,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 else:
                     return self.send(400, {"error": "unknown mode"})
                 return self.send(200, job)
+            if u.path == "/api/original":  # download the ad a template came from: framing guides + side-by-side
+                t = json.loads((ROOT / data["template"]).read_text())
+                src = t.get("source", {})
+                if not (src.get("url") and src.get("work")):
+                    return self.send(400, {"error": "This template has no source link."})
+                return self.send(200, start("original", [[*py, "adtemplates.breakdown", src["url"], "--name", src["work"]]]))
             if u.path == "/api/breakdown":
                 link = data["url"].strip()
                 if not re.match(r"https?://\S+$", link):
@@ -415,9 +492,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def main():
     STUDIO.mkdir(exist_ok=True)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    link = f"http://127.0.0.1:{PORT}"
-    print(f"Studio running at {link}  (Ctrl+C to stop)")
+    port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else PORT
+    for p in range(port, port + 20):  # next free port if this one is taken
+        try:
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", p), Handler)
+            break
+        except OSError:
+            continue
+    else:
+        sys.exit(f"Ports {port}-{port + 19} are all busy.")
+    HOSTS.update({f"127.0.0.1:{p}", f"localhost:{p}"})
+    link = f"http://127.0.0.1:{p}"
+    h = health()
+    if h["missing"]:
+        print(f"Missing: {', '.join(h['missing'])}. Run ./setup, or install them yourself.", flush=True)
+    if not h["key"]["set"]:
+        print("No Magic Hour API key yet. The page will ask for one.", flush=True)
+    print(f"Studio running at {link}  (Ctrl+C to stop)", flush=True)
     if "--no-open" not in sys.argv:
         threading.Timer(0.5, lambda: webbrowser.open(link)).start()
     try:

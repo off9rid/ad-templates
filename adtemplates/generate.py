@@ -60,8 +60,17 @@ def digest(*parts):
     return h.hexdigest()[:12]
 
 
-def wrap(text, width):
-    return "\n".join(textwrap.wrap(text, width))
+def wrap(text, width, balance=False):
+    lines = textwrap.wrap(text, width)
+    if balance and len(lines) > 1:
+        # same number of lines, but break after a sentence or comma when possible, then keep the
+        # lines even, so a caption never ends on one lonely word
+        n = len(lines)
+        options = [textwrap.wrap(text, w) for w in range(8, width + 1)]
+        options = [o for o in options if len(o) == n]
+        lines = max(options, key=lambda o: (" " in o[-1], sum(l[-1] in ".,!?:" for l in o[:-1]),
+                                            -(max(map(len, o)) - min(map(len, o)))))
+    return "\n".join(lines)
 
 
 def slug(s):
@@ -419,7 +428,7 @@ class Run:
             txt = s["text"].upper() if cap.get("uppercase", True) else s["text"]
             base = max(w, h * 0.6)  # narrow video columns still get readable text
             fs = int(base * (0.075 if not boxed else 0.05 if cap.get("style") == "highlight" else 0.048))
-            tf.write_text(wrap(txt, max(12, int(w * 0.86 / (fs * 0.56)))))
+            tf.write_text(wrap(txt, max(12, int(w * 0.86 / (fs * 0.56))), balance=True))
             y = TEXT_Y.get(cap.get("position", "center"), 0.42)
             if cap.get("style") == "highlight":  # brand-colored bold text on a white box
                 vf.append(f"drawtext=fontfile='{FONT_BOLD}':textfile='{tf}':fontsize={fs}:"

@@ -43,6 +43,11 @@ h2{font-size:24px;letter-spacing:-.015em;margin:0;line-height:1.2}
 h3{font-size:17px;margin:0}
 .muted{color:var(--muted)}
 .small{font-size:14px}
+/* setup */
+.setup{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.setup .row .field{flex:1;min-width:240px;margin:0}
+.keyok{font-size:14px;color:var(--muted);margin:var(--s3) 0 0}
+.film.empty{background:var(--soft);color:var(--muted);display:grid;place-items:center;text-align:center;font-size:13px;padding:var(--s3);border-bottom:1px solid var(--line)}
 /* template cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--s4)}
 .card{border:1px solid var(--line);border-radius:var(--r2);background:var(--soft);display:flex;flex-direction:column;overflow:hidden;transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
@@ -166,6 +171,18 @@ code{font-family:var(--mono);font-size:.9em;background:var(--soft);padding:1px 5
 </header>
 
 <main class="wrap">
+  <section class="step setup" id="setup" hidden aria-labelledby="hks">
+    <div class="step-head"><span class="num">00</span><h2 id="hks">Connect your Magic Hour API key</h2></div>
+    <p class="muted" style="margin-top:-12px;max-width:62ch">Everything is made with the Magic Hour API, on your own account. Paste your key once. It's checked with Magic Hour (free) and saved only on this computer.</p>
+    <div class="row">
+      <div class="field"><label for="apiKey">API key</label><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="mhk_live_…"></div>
+      <button class="btn" id="saveKey" type="button" style="align-self:flex-end">Save key</button>
+      <a class="btn ghost" href="https://magichour.ai/developer" target="_blank" rel="noopener" style="align-self:flex-end">Get a key</a>
+    </div>
+    <p class="err" id="keyErr" role="alert" hidden></p>
+    <div class="note" id="toolsNote" hidden></div>
+  </section>
+  <p class="keyok" id="keyOk" hidden></p>
   <section class="step" id="s1" aria-labelledby="h1s">
     <div class="step-head"><span class="num">01</span><h2 id="h1s">Pick an ad that already works</h2></div>
     <div class="grid" id="templates"><p class="muted">Loading templates…</p></div>
@@ -267,9 +284,12 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const human = k => k.charAt(0) + k.slice(1).toLowerCase().replace(/_/g, " ");
 const credits = n => Array.isArray(n) ? `~${n[0].toLocaleString()}–${n[1].toLocaleString()} credits` : `~${n.toLocaleString()} credits`;
 const S = {templates: [], t: null, photoData: null, photoPath: null, saved: null, out: null};
+const TOKEN = "__STUDIO_TOKEN__";
 
 async function api(path, body) {
-  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const headers = {"X-Studio-Token": TOKEN};
+  if (body) headers["Content-Type"] = "application/json";
+  const r = await fetch(path, body ? {method: "POST", headers, body: JSON.stringify(body)} : {headers});
   const d = await r.json().catch(() => ({error: "The studio server stopped. Run ./adt studio again."}));
   if (!r.ok) throw new Error(d.error || "Something went wrong");
   return d;
@@ -291,7 +311,8 @@ async function loadTemplates() {
 function renderCards() {
   $("#templates").innerHTML = S.templates.map((t, i) => `
     <article class="card" data-i="${i}">
-      <div class="film">${t.scenes.filter(s => s.thumb).slice(0, 5).map(s => `<img src="${s.thumb}" alt="" width="60" height="120" loading="lazy">`).join("")}</div>
+      ${t.scenes.some(s => s.thumb) ? `<div class="film">${t.scenes.filter(s => s.thumb).slice(0, 5).map(s => `<img src="${s.thumb}" alt="" width="60" height="120" loading="lazy">`).join("")}</div>`
+        : `<div class="film empty">${t.fetchable ? `<div>The original ad isn't downloaded yet. It gives the AI framing guides and makes the side-by-side.<br><button class="btn ghost sm fetch" data-i="${i}" style="margin-top:8px">Get the original ad <span class="free">free</span></button></div>` : "No preview"}</div>`}
       <div class="strip" aria-hidden="true">${stripHTML(t.scenes)}</div>
       <div class="card-body">
         <h3>${esc(t.name)}</h3>
@@ -299,7 +320,7 @@ function renderCards() {
         <p class="formula">${esc(t.why)}</p>
         <div class="card-actions">
           <button class="btn sm pick" data-i="${i}">Use this one</button>
-          <a class="btn ghost sm" href="/api/explain?template=${encodeURIComponent(t.file)}" target="_blank" rel="noopener">See the breakdown</a>
+          <a class="btn ghost sm" href="/api/explain?template=${encodeURIComponent(t.file)}&k=${TOKEN}" target="_blank" rel="noopener">See the breakdown</a>
         </div>
       </div>
     </article>`).join("") + `
@@ -313,6 +334,10 @@ function renderCards() {
       </div>
     </article>`;
   document.querySelectorAll(".pick").forEach(b => b.onclick = () => pick(+b.dataset.i));
+  document.querySelectorAll(".fetch").forEach(b => b.onclick = async () => {
+    try { await follow(await api("/api/original", {template: S.templates[+b.dataset.i].file}), "Downloading the original ad"); await loadTemplates(); }
+    catch (e) { $("#jobLog").textContent += "\n" + e.message; }
+  });
   $("#breakdownBtn").onclick = breakdown;
 }
 
@@ -615,6 +640,25 @@ $("#saveTpl").onclick = async () => {
     $("#briefForm").requestSubmit();
   } catch (e) { err.textContent = e.message; err.hidden = false; }
 };
+
+/* ---------- setup: key + tools ---------- */
+async function checkSetup() {
+  const h = await api("/api/health");
+  $("#setup").hidden = h.key.set && !h.missing.length;
+  $("#keyOk").hidden = !h.key.set;
+  $("#keyOk").textContent = h.key.set ? `Magic Hour key connected (${h.key.hint}).` : "";
+  $("#apiKey").closest(".row").hidden = h.key.set;
+  const tn = $("#toolsNote");
+  tn.hidden = !h.missing.length;
+  tn.innerHTML = h.missing.length ? `Missing on this computer: <b>${h.missing.map(esc).join(", ")}</b>. Close this, run <code>./setup</code> in the ad-templates folder, then open Studio again.` : "";
+}
+$("#saveKey").onclick = async () => {
+  const err = $("#keyErr"); err.hidden = true; $("#saveKey").disabled = true;
+  try { await api("/api/key", {key: $("#apiKey").value}); $("#apiKey").value = ""; await checkSetup(); }
+  catch (e) { err.textContent = e.message; err.hidden = false; }
+  finally { $("#saveKey").disabled = false; }
+};
+checkSetup().catch(() => {});
 
 loadTemplates().catch(e => $("#templates").innerHTML = `<p class="err">${esc(e.message)}</p>`);
 </script>

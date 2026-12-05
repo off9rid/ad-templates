@@ -19,10 +19,11 @@ def _key():
     k = os.getenv("MAGIC_HOUR_API_KEY")
     if k:
         return k.strip()
-    p = pathlib.Path("~/.magichour_key").expanduser()
+    p = pathlib.Path(os.getenv("MAGIC_HOUR_KEY_FILE", "~/.magichour_key")).expanduser()
     if p.exists():
         return p.read_text().strip()
-    raise SystemExit("Set MAGIC_HOUR_API_KEY (get one at magichour.ai/developer).")
+    raise SystemExit("No Magic Hour API key. Paste one in Studio (./adt studio), or set MAGIC_HOUR_API_KEY. "
+                     "Get one at https://magichour.ai/developer")
 
 
 def call(method, path, body=None, retries=3):
