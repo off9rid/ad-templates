@@ -6,6 +6,7 @@ brief.json:
   {
     "product_image": "bottle.png",          # path relative to the brief
     "slots": {"PRODUCT": "Hydra Bottle", "BENEFIT": "...", "PAIN": "...", "OFFER": "..."},
+    "look": "navy insulated water bottle",  # how the product looks, used in image prompts
     "voice_name": "cv-0006"                 # optional, overrides the template
   }
 
@@ -85,8 +86,11 @@ class Run:
             if self.hook and s["id"] == template["scenes"][0]["id"]:
                 s.update(hooks[self.hook - 1])  # swap only the opening scene
                 s["_tag"] = self.tag
-            s["keyframe"] = fill(s["keyframe_prompt"], self.slots)
-            s["motion"] = fill(s["motion_prompt"], self.slots)
+            # image/video prompts describe the product instead of naming it, so the
+            # model doesn't paint the name on as a fake logo
+            look = {**self.slots, "PRODUCT": brief.get("look", "the product")}
+            s["keyframe"] = fill(s["keyframe_prompt"], look)
+            s["motion"] = fill(s["motion_prompt"], look)
             s["text"] = fill(s.get("on_screen_text", ""), self.slots)
             s["line"] = fill(s.get("vo", ""), self.slots)
             ref = ROOT / s["ref_frame"] if s.get("ref_frame") else None
