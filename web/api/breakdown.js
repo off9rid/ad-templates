@@ -1,7 +1,7 @@
 // Watch an ad and write it up as a reusable template (beats, lines, shots, jobs, slots, hooks).
 // Body: the ad as video/mp4 (under 4 MB), or JSON {"source": "<video.twimg.com url>"} for X posts.
-import { generateText } from "ai";
-import { json, checkKey, limited, parseJSON, MODEL, aiError } from "../lib/guard.js";
+import { ask } from "../lib/ai.js";
+import { json, checkKey, limited, parseJSON, aiError } from "../lib/guard.js";
 import { breakdownPrompt } from "../lib/prompts.js";
 import { normalizeTemplate } from "../js/normalize.js";
 
@@ -31,14 +31,7 @@ export async function POST(request) {
   if (video.length > MAX * 1.6) return json({ error: "That video is too big. Use an ad under 2 minutes." }, 413);
 
   try {
-    const { text } = await generateText({
-      model: MODEL,
-      maxRetries: 1,
-      messages: [{ role: "user", content: [
-        { type: "file", mediaType: "video/mp4", data: video },
-        { type: "text", text: breakdownPrompt(meta) },
-      ] }],
-    });
+    const text = await ask([{ mediaType: "video/mp4", data: video }], breakdownPrompt(meta));
     return json({ template: normalizeTemplate(parseJSON(text)) });
   } catch (e) {
     return aiError(e);

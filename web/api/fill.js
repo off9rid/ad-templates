@@ -1,7 +1,7 @@
 // Look at a product photo and write that product's lines into a template's slots.
 // Body JSON: {template, image: "data:image/jpeg;base64,...", name?, notes?, url?}
-import { generateText } from "ai";
-import { json, checkKey, limited, parseJSON, MODEL, aiError } from "../lib/guard.js";
+import { ask } from "../lib/ai.js";
+import { json, checkKey, limited, parseJSON, aiError } from "../lib/guard.js";
 import { fillPrompt } from "../lib/prompts.js";
 
 export async function POST(request) {
@@ -15,14 +15,7 @@ export async function POST(request) {
   if (!m || m[2].length > 3_000_000) return json({ error: "Add a product photo (JPG or PNG)." }, 400);
   if (!body.template?.slots) return json({ error: "Pick an ad first." }, 400);
   try {
-    const { text } = await generateText({
-      model: MODEL,
-      maxRetries: 1,
-      messages: [{ role: "user", content: [
-        { type: "file", mediaType: m[1], data: m[2] },
-        { type: "text", text: fillPrompt({ template: body.template, name: body.name, notes: body.notes, url: body.url }) },
-      ] }],
-    });
+    const text = await ask([{ mediaType: m[1], data: m[2] }], fillPrompt({ template: body.template, name: body.name, notes: body.notes, url: body.url }));
     const out = parseJSON(text);
     const slots = {};
     for (const k of Object.keys(body.template.slots)) slots[k] = String(out.slots?.[k] ?? "").replace(/—/g, ", ").slice(0, 400);

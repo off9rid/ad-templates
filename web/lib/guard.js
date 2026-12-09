@@ -35,12 +35,11 @@ export function parseJSON(text) {
   return JSON.parse(text.slice(s, e + 1));
 }
 
-export const MODEL = process.env.AI_GATEWAY_MODEL || "google/gemini-3.8-flash";
-
 export function aiError(e) {
   const m = String(e?.message || e);
+  console.error("ai step failed:", m.slice(0, 300));
+  if (/credit card|GEMINI|api key/i.test(m)) return json({ error: "The AI breakdown isn't switched on for this site yet. Pick a built-in template for now." }, 503);
   if (/credit|budget|quota|insufficient/i.test(m)) return json({ error: "The free AI budget for this month ran out. Run it locally from GitHub, or try again later." }, 503);
   if (/rate/i.test(m)) return json({ error: "The AI is busy. Try again in a minute." }, 429);
-  console.error(m);
   return json({ error: "The AI step failed. Try again, or use a shorter ad." }, 502);
 }
