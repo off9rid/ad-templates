@@ -105,7 +105,7 @@ export async function assemble(ff, parts, voices, music, total, musicVolume = 0.
     mix.push("[m]");
   }
   if (!mix.length) return new Blob([await ff.readFile("video.mp4")], { type: "video/mp4" });
-  filters.push(`${mix.join("")}amix=inputs=${mix.length}:normalize=0,atrim=0:${total.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]`);
+  filters.push(`${mix.join("")}amix=inputs=${mix.length}:normalize=0,atrim=0:${total.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a]`);
   await exec(ff, ["-y", ...inputs, "-filter_complex", filters.join(";"), "-map", "0:v", "-map", "[a]",
     "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", "final.mp4"]);
   return new Blob([await ff.readFile("final.mp4")], { type: "video/mp4" });
