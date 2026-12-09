@@ -2,6 +2,8 @@
 
 Remake a winning ad for your own product. Pick an ad that already sells, add a photo of your product, and get the same ad back, made for you, with a page that explains why every beat works.
 
+**Use it in your browser: [adtemplates.vercel.app](https://adtemplates.vercel.app)**. Paste an ad link, add a product photo, done. It runs on your own Magic Hour key.
+
 ![Four frames from an ad made with this tool](docs/example-ad.jpg)
 
 *Made from one phone photo of a deodorant stick, using the structure of a Dr. Squatch ad. Spec ad, not affiliated with Every Man Jack.*
