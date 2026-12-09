@@ -87,9 +87,9 @@ export async function assemble(ff, parts, voices, music, total, musicVolume = 0.
   // Magic Hour audio can arrive with no channel layout set, which the mixer rejects: normalise each file first
   const clean = async (blob, name) => {
     await ff.writeFile(name + ".src", await bytes(blob));
-    await exec(ff, ["-y", "-i", name + ".src", "-vn", "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le", name + ".wav"]);
+    await exec(ff, ["-y", "-i", name + ".src", "-vn", "-ac", "2", "-ar", "44100", "-c:a", "flac", name + ".flac"]); // flac keeps the stereo layout, wav doesn't
     await ff.deleteFile(name + ".src");
-    return name + ".wav";
+    return name + ".flac";
   };
   for (const [n, v] of voices.entries()) {
     const name = await clean(v.blob, `vo${n}`);
