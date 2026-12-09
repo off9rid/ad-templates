@@ -84,17 +84,22 @@ export async function assemble(ff, parts, voices, music, total, musicVolume = 0.
   await ff.writeFile("list.txt", parts.map((p) => `file '${p}'`).join("\n"));
   await exec(ff, ["-y", "-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "video.mp4"]);
   const inputs = ["-i", "video.mp4"], filters = [], mix = [];
+  // Magic Hour audio can arrive with no channel layout set, which the mixer rejects: normalise each file first
+  const clean = async (blob, name) => {
+    await ff.writeFile(name + ".src", await bytes(blob));
+    await exec(ff, ["-y", "-i", name + ".src", "-vn", "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le", name + ".wav"]);
+    await ff.deleteFile(name + ".src");
+    return name + ".wav";
+  };
   for (const [n, v] of voices.entries()) {
-    const name = `vo${n}.${v.blob.type.includes("wav") ? "wav" : "mp3"}`;
-    await ff.writeFile(name, await bytes(v.blob));
+    const name = await clean(v.blob, `vo${n}`);
     inputs.push("-i", name);
     const k = inputs.length / 2 - 1, ms = Math.round(v.at * 1000);
     filters.push(`[${k}:a]aresample=44100,adelay=${ms}|${ms}[v${k}]`);
     mix.push(`[v${k}]`);
   }
   if (music) {
-    await ff.writeFile("music.mp3", await bytes(music));
-    inputs.push("-i", "music.mp3");
+    inputs.push("-i", await clean(music, "music"));
     const k = inputs.length / 2 - 1;
     filters.push(`[${k}:a]aresample=44100,volume=${musicVolume},afade=t=out:st=${Math.max(0, total - 1.2).toFixed(2)}:d=1.2[m]`);
     mix.push("[m]");
