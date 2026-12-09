@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad Templates: remake any winning ad for your product</title>
+<meta name="description" content="Paste a link to an ad that's working and add one photo of your product. It's taken apart beat by beat into a template you can edit, then rebuilt for your product with the Magic Hour API. Free and open source.">
+<meta name="theme-color" content="#0d0c0b">
+<meta property="og:title" content="Paste a winning ad. Get it back for your product.">
+<meta property="og:description" content="Any ad, taken apart into a template you can edit, rebuilt for your product. Open source, built on the Magic Hour API.">
+<meta property="og:image" content="/media/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/landing.css">
+</head>
+<body>
+<svg class="sr" aria-hidden="true">
+  <filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feColorMatrix in="b" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -9" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>
+  <filter id="liquid" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence id="liquid-t" type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="3"/><feDisplacementMap id="liquid-d" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="/" aria-label="Ad Templates home">
+      <span class="mark" aria-hidden="true"><i data-role="hook"></i><i data-role="problem"></i><i data-role="reveal"></i><i data-role="proof"></i><i data-role="offer"></i></span>
+      <span>ad&#8209;templates</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#taken-apart">How it works</a>
+      <a href="#templates">Templates</a>
+      <a href="https://github.com/off9rid/ad-templates" rel="noopener">GitHub</a>
+    </nav>
+    <a class="btn btn-sm btn-ghost nav-cta" href="/studio">Open Studio</a>
+  </div>
+</header>
+
+<main>
+  <!-- HERO: the ad explodes into the layers it's made of -->
+  <section class="hero" id="hero">
+    <div class="hero-stage">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="mono eyebrow"><span class="rec" aria-hidden="true"></span> Open source · built on the Magic Hour API</p>
+          <h1>Paste a winning ad. <span>Get it back for your&nbsp;product.</span></h1>
+          <p class="lede">Drop in any ad that's already selling and one photo of your product. It's taken apart beat by beat into a template you can edit, then rebuilt for you: new people, your product, your words, same structure.</p>
+          <form class="composer" id="composer" action="/studio" method="get">
+            <label class="sr" for="ad-link">Link to an ad</label>
+            <input class="input" id="ad-link" name="ad" type="url" inputmode="url" placeholder="Paste an ad link (X post or .mp4)" autocomplete="off">
+            <label class="photo-pick" id="photo-pick">
+              <input type="file" accept="image/*" id="ad-photo" class="sr">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              <span id="photo-label">Product photo</span>
+            </label>
+            <button class="btn btn-hot" type="submit" data-venom>Make it mine</button>
+          </form>
+          <p class="hint muted">No link handy? <a href="/studio?template=tweet-header-ugc">Start from a template</a>. Breaking down an ad and writing your script is free.</p>
+        </div>
+
+        <div class="stack-zone" aria-label="The finished ad, taken apart into its layers">
+          <div class="stack" id="stack">
+            <div class="layer l-music" data-l="0"><div class="plate"><svg class="wave" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
+            <div class="layer l-voice" data-l="1"><div class="plate"><svg class="wave" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
+            <div class="layer l-card" data-l="2"><img src="/media/card.png" alt="" width="720" height="900"></div>
+            <div class="layer l-footage" data-l="3"><video src="/media/layer-footage.mp4" poster="/media/xray-still.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+            <div class="layer l-captions" data-l="4"><div class="cap">Coconut vanilla, zero aluminum</div><div class="stick">Find your scent</div><div class="fine">AI-generated spec ad, made with Magic Hour. Not affiliated with Every Man Jack.</div></div>
+          </div>
+          <ol class="legend mono" aria-label="Layers">
+            <li data-role="offer"><b>05</b> Captions <span>timed to the voice</span></li>
+            <li data-role="reveal"><b>04</b> Footage <span>Kling 3.0, from a still</span></li>
+            <li data-role="hook"><b>03</b> Post card <span>avatar from the hook</span></li>
+            <li data-role="proof"><b>02</b> Voice <span>AI voice generator</span></li>
+            <li data-role="problem"><b>01</b> Music <span>AI music generator</span></li>
+          </ol>
+          <p class="stack-cap mono muted" id="stack-cap">Scroll to take it apart</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- the example ad, beat by beat: image accordion -->
+  <section class="beats" id="taken-apart">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="mono eyebrow">One ad, taken apart</p>
+        <h2>Every beat has a job.</h2>
+        <p class="lede">This spec ad was made from one phone photo of a deodorant stick, in the structure of a Dr.&nbsp;Squatch ad. Eight beats, 35&nbsp;seconds. Open any beat to see what it says and why it's there.</p>
+      </div>
+      <div class="strip big" id="emj-strip" aria-hidden="true"></div>
+      <div class="accordion" id="accordion" role="list"></div>
+    </div>
+  </section>
+
+  <!-- x-ray: the raw still under the finished frame -->
+  <section class="xray-sec">
+    <div class="wrap xray-grid">
+      <div class="xray" id="xray" aria-label="Finished frame with the raw still underneath">
+        <img class="xr-top" src="/media/xray-final.jpg" alt="Finished frame of the ad: product on a beach with a caption and an orange call-to-action sticker" width="720" height="706" loading="lazy">
+        <canvas class="xr-lens" aria-hidden="true"></canvas>
+        <span class="xr-label mono" aria-hidden="true">raw still</span>
+      </div>
+      <div>
+        <p class="mono eyebrow">Look before you pay</p>
+        <h2>Under every shot is a still you approve first.</h2>
+        <p class="lede">Move over the frame. Underneath is the still it was animated from. Stills cost about 100 credits each, video costs far more, so you see all of them and redo any that look off before a single second of video is made.</p>
+        <ul class="ticks">
+          <li>Your product goes into every shot from one photo</li>
+          <li>Change one line and only that line's pieces are remade</li>
+          <li>Three extra hooks per template, to test the opening</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- scroll-driven comic -->
+  <section class="comic-sec" id="how">
+    <div class="comic-stage">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="mono eyebrow">How it works</p>
+          <h2>Four steps, one page.</h2>
+        </div>
+        <ol class="comic" id="comic">
+          <li class="panel p1">
+            <p class="caption mono">1 · The link</p>
+            <div class="art">
+              <div class="fake-input"><span class="typed" data-text="x.com/…/status/1582484261…"></span><i class="caret"></i></div>
+              <div class="bubble">This ad's been running for months. Must be working.</div>
+            </div>
+          </li>
+          <li class="panel p2">
+            <p class="caption mono">2 · The teardown</p>
+            <div class="art">
+              <div class="mini-strip"><i data-role="hook"></i><i data-role="problem"></i><i data-role="problem"></i><i data-role="reveal"></i><i data-role="reveal"></i><i data-role="proof"></i><i data-role="proof"></i><i data-role="offer"></i></div>
+              <div class="jobs"><span class="chip" data-role="hook">stop the scroll</span><span class="chip" data-role="problem">name the pain</span><span class="chip" data-role="reveal">show the fix</span><span class="chip" data-role="proof">prove it</span><span class="chip" data-role="offer">ask</span></div>
+              <div class="bubble right">Cut into beats. Every line becomes a slot.</div>
+            </div>
+          </li>
+          <li class="panel p3">
+            <p class="caption mono">3 · Your product</p>
+            <div class="art">
+              <img src="/media/beat-4.jpg" alt="" width="560" height="560" loading="lazy">
+              <div class="bubble">One photo. The script writes itself, and you can change every word.</div>
+            </div>
+          </li>
+          <li class="panel p4">
+            <p class="caption mono">4 · The ad</p>
+            <div class="art">
+              <img src="/media/emj-poster.jpg" alt="" width="720" height="900" loading="lazy">
+              <span class="play" aria-hidden="true"></span>
+              <div class="bubble right">Approve the stills. Get the video. Try another hook.</div>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- templates -->
+  <section class="templates" id="templates">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="mono eyebrow">Start from a proven structure</p>
+        <h2>Three templates ship with it. Any ad you paste becomes the fourth.</h2>
+      </div>
+      <div class="tpl-grid" id="tpl-grid"></div>
+    </div>
+  </section>
+
+  <!-- made with it -->
+  <section class="made">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="mono eyebrow">Made with it</p>
+        <h2>Two ads, two photos.</h2>
+        <p class="lede">Same template, two different products. A real deodorant (spec ad, not affiliated) and a made-up water bottle.</p>
+      </div>
+      <div class="made-grid">
+        <figure class="phone" data-tilt>
+          <video src="/media/emj.mp4" poster="/media/emj-poster.jpg" controls playsinline preload="none" width="720" height="900"></video>
+          <figcaption><b>Every Man Jack</b> <span class="muted">spec ad · 35 s · from one phone photo</span></figcaption>
+        </figure>
+        <figure class="phone" data-tilt>
+          <video src="/media/kelvo.mp4" poster="/media/kelvo-poster.jpg" controls playsinline preload="none" width="720" height="900"></video>
+          <figcaption><b>Kelvo</b> <span class="muted">made-up brand · hook variant 1</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- cost + trust, with the dither explosion on the zero -->
+  <section class="cost">
+    <div class="wrap cost-grid">
+      <div class="zero">
+        <canvas id="dither" aria-hidden="true"></canvas>
+        <p class="zero-num" id="zero-num">0</p>
+        <p class="mono muted">credits to break down an ad and write your script</p>
+      </div>
+      <div>
+        <h2>Your key, your credits, your browser.</h2>
+        <dl class="costs">
+          <div><dt>Break down an ad, write the script, edit the template</dt><dd>free</dd></div>
+          <div><dt>Stills, one per shot</dt><dd>~100 credits each</dd></div>
+          <div><dt>A full 30-35 s ad at 720p</dt><dd>~2,500-3,500 credits</dd></div>
+        </dl>
+        <ul class="ticks">
+          <li>Your Magic Hour key stays in your browser and only ever goes to Magic Hour</li>
+          <li>The ad is stitched on your own computer, nothing is uploaded to us</li>
+          <li>Prefer the terminal or Claude Code? It's all on GitHub, MIT licensed</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap final-in">
+      <h2>Find an ad that's working. Make it yours.</h2>
+      <a class="btn btn-hot" href="/studio" data-venom>Open Studio</a>
+      <p class="muted">You'll need a <a href="https://magichour.ai/developer?utm_source=ad-templates&utm_medium=web" rel="noopener">Magic Hour API key</a>. It takes a minute.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p>Open source, MIT. <a href="https://github.com/off9rid/ad-templates" rel="noopener">github.com/off9rid/ad-templates</a></p>
+    <p class="muted">Built on the <a href="https://magichour.ai/api?utm_source=ad-templates&utm_medium=web" rel="noopener">Magic Hour API</a>. Templates copy structure only, never another brand's footage, name or people.</p>
+  </div>
+</footer>
+
+<script type="module" src="/js/landing.js"></script>
+</body>
+</html>

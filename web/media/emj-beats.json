@@ -1,0 +1,74 @@
+[
+ {
+  "id": 1,
+  "role": "hook",
+  "start": 0,
+  "dur": 6,
+  "says": "Okay, if my boyfriend smelled like this, I would literally live in his hoodie.",
+  "shows": "",
+  "job": "Stop the scroll. It looks like a post from a regular person, not an ad, and the claim is cheeky enough to read twice."
+ },
+ {
+  "id": 2,
+  "role": "problem",
+  "start": 6,
+  "dur": 5.6,
+  "says": "Most drugstore deodorants are garbage. They leave white marks and smell like chemicals.",
+  "shows": "Most drugstore deodorants are garbage",
+  "job": "Name the pain in the buyer's words. Everyone owns the old option, so everyone feels this."
+ },
+ {
+  "id": 3,
+  "role": "villain",
+  "start": 11.6,
+  "dur": 3.2,
+  "says": "So give your old chemical stick the boot.",
+  "shows": "Give your old chemical stick the boot",
+  "job": "Agitate, but make it fun. The enemy is the old category, never a named competitor, and destroying it gives permission to switch."
+ },
+ {
+  "id": 4,
+  "role": "reveal",
+  "start": 14.8,
+  "dur": 2.7,
+  "says": "And try Every Man Jack.",
+  "shows": "and try Every Man Jack",
+  "job": "The solution. One clean shot of the product right after the enemy is gone."
+ },
+ {
+  "id": 5,
+  "role": "nice-to-have",
+  "start": 17.5,
+  "dur": 2.8,
+  "says": "Coconut vanilla, zero aluminum.",
+  "shows": "Coconut vanilla, zero aluminum",
+  "job": "Desire. A sensory reason to want it (scent, look, feel), not a feature list."
+ },
+ {
+  "id": 6,
+  "role": "testimonial",
+  "start": 20.3,
+  "dur": 8.3,
+  "says": "My old deodorant is going straight in the trash. This smells like a beach vacation, and it doesn't smell fake at all.",
+  "shows": "",
+  "job": "Social proof from a peer. Answers 'does it actually work?' in a voice that isn't the brand's."
+ },
+ {
+  "id": 7,
+  "role": "proof",
+  "start": 28.6,
+  "dur": 3.7,
+  "says": "No aluminum. No parabens. No dyes.",
+  "shows": "No aluminum. No parabens. No dyes.",
+  "job": "Handle the objection. A quick, checkable claim (ingredients, durability) that removes the last doubt."
+ },
+ {
+  "id": 8,
+  "role": "offer",
+  "start": 32.3,
+  "dur": 3.4,
+  "says": "Grab a stick at every man jack dot com.",
+  "shows": "Get yours at everymanjack.com",
+  "job": "Offer and call to action. Tell them exactly where to go."
+ }
+]

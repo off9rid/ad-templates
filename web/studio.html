@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio · Ad Templates</title>
+<meta name="description" content="Paste an ad that's working, add your product photo, and get the same ad back for your product. Runs in your browser on your own Magic Hour key.">
+<meta name="theme-color" content="#0d0c0b">
+<meta property="og:title" content="Ad Templates Studio">
+<meta property="og:description" content="Any winning ad, taken apart into a template you can edit and rebuilt for your product.">
+<meta property="og:image" content="/media/og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/studio.css">
+</head>
+<body>
+<svg class="sr" aria-hidden="true"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feColorMatrix in="b" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -9" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></svg>
+
+<header class="bar">
+  <a class="logo" href="/" aria-label="Ad Templates home">
+    <span class="mark" aria-hidden="true"><i data-role="hook"></i><i data-role="problem"></i><i data-role="reveal"></i><i data-role="proof"></i><i data-role="offer"></i></span>
+    <span>Studio</span>
+  </a>
+  <div class="bar-right">
+    <button class="btn btn-sm btn-ghost" id="new-project" type="button">New ad</button>
+    <button class="keychip" id="keychip" type="button" aria-label="Magic Hour key connected. Click to change it." hidden></button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="rail" aria-label="Steps">
+    <ol id="rail">
+      <li><a href="#s-ad" data-step="ad"><b>1</b> The ad</a></li>
+      <li><a href="#s-product" data-step="product"><b>2</b> Your product</a></li>
+      <li><a href="#s-script" data-step="script"><b>3</b> Script</a></li>
+      <li><a href="#s-stills" data-step="stills"><b>4</b> Stills</a></li>
+      <li><a href="#s-make" data-step="make"><b>5</b> Your ad</a></li>
+    </ol>
+    <div class="spent mono" id="spent" hidden></div>
+  </nav>
+
+  <main id="main">
+    <!-- connect -->
+    <section class="card connect" id="connect" hidden>
+      <div>
+        <h1>Connect your Magic Hour key</h1>
+        <p class="muted">Everything runs on your own account. The key stays in this browser and only ever goes to Magic Hour. Don't have one? <a href="https://magichour.ai/developer?utm_source=ad-templates&utm_medium=studio" rel="noopener" target="_blank">Get a key</a>, it takes a minute.</p>
+      </div>
+      <form id="key-form" class="key-form">
+        <label class="field"><span>API key</span><input class="input" id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="mhk_live_…" required></label>
+        <label class="check"><input type="checkbox" id="key-remember" checked> Remember on this device</label>
+        <button class="btn btn-hot" type="submit" id="key-go">Connect</button>
+        <p class="error" id="key-err" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- 1 the ad -->
+    <section class="card step" id="s-ad">
+      <header class="step-head"><span class="num mono">01</span><div><h2>The ad</h2><p class="muted">Paste an ad that's working, drop the video, or start from a template.</p></div></header>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="link">Link</button>
+        <button role="tab" aria-selected="false" data-tab="file">Video file</button>
+        <button role="tab" aria-selected="false" data-tab="library">Templates</button>
+      </div>
+      <div class="tab" data-panel="link">
+        <form class="row" id="link-form">
+          <label class="sr" for="link-input">Ad link</label>
+          <input class="input" id="link-input" type="url" inputmode="url" placeholder="https://x.com/…/status/… or a link to an .mp4" required>
+          <button class="btn btn-hot" type="submit">Break it down</button>
+        </form>
+        <p class="small muted">X posts load straight from the link. For TikTok, Instagram or the Meta Ad Library, save the video and use Video file.</p>
+      </div>
+      <div class="tab" data-panel="file" hidden>
+        <label class="drop" id="ad-drop">
+          <input type="file" accept="video/*" id="ad-file" class="sr">
+          <span class="drop-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4-2.5z"/></svg>
+          <b>Drop the ad here</b><span class="muted">or click to choose · MP4 or MOV · up to 2 minutes</span></span>
+        </label>
+      </div>
+      <div class="tab" data-panel="library" hidden>
+        <div class="lib" id="library"></div>
+        <label class="btn btn-sm btn-ghost import"><input type="file" accept="application/json" id="import-json" class="sr">Import a template (.json)</label>
+      </div>
+      <div class="working" id="ad-working" hidden><span class="spinner" aria-hidden="true"></span><span id="ad-status">Working…</span></div>
+      <p class="error" id="ad-err" role="alert"></p>
+
+      <div class="teardown" id="teardown" hidden>
+        <div class="td-top">
+          <div class="orig" id="orig-wrap" hidden><video id="orig" controls playsinline muted></video><p class="mono muted">Original</p></div>
+          <div class="td-meta">
+            <input class="title-input" id="tpl-title" aria-label="Template name">
+            <p class="formula" id="tpl-formula"></p>
+            <p class="muted small" id="tpl-why"></p>
+            <div class="strip big" id="tpl-strip" aria-hidden="true"></div>
+            <div class="row wrap-row">
+              <button class="btn btn-sm" type="button" id="save-tpl">Save to my templates</button>
+              <button class="btn btn-sm btn-ghost" type="button" id="dl-tpl">Download .json</button>
+              <button class="btn btn-sm btn-ghost" type="button" id="tpl-settings-btn" aria-expanded="false">Look and sound</button>
+            </div>
+            <div class="tpl-settings" id="tpl-settings" hidden></div>
+          </div>
+        </div>
+        <ol class="beats" id="beats"></ol>
+        <button class="btn btn-sm btn-ghost add-beat" type="button" id="add-beat">+ Add a beat</button>
+      </div>
+    </section>
+
+    <!-- 2 product -->
+    <section class="card step" id="s-product">
+      <header class="step-head"><span class="num mono">02</span><div><h2>Your product</h2><p class="muted">One clear photo, plain background works best. The script is written from it, free.</p></div></header>
+      <div class="product-grid">
+        <label class="drop photo-drop" id="photo-drop">
+          <input type="file" accept="image/*" id="photo-file" class="sr">
+          <img id="photo-preview" alt="Your product" width="240" height="240" hidden>
+          <span class="drop-in" id="photo-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Product photo</b><span class="muted">JPG or PNG</span></span>
+        </label>
+        <div class="product-fields">
+          <label class="field"><span>Product name</span><input class="input" id="p-name" placeholder="Leave empty to read it from the label"></label>
+          <label class="field"><span>Website <small>optional</small></span><input class="input" id="p-url" type="url" inputmode="url" placeholder="https://"></label>
+          <label class="field"><span>Anything true worth saying <small>optional</small></span><textarea class="input" id="p-notes" rows="3" placeholder="What it does, who it's for, the offer, what people love about it"></textarea></label>
+          <div class="row wrap-row">
+            <button class="btn btn-hot" type="button" id="write-script">Write my script</button>
+            <button class="btn btn-sm btn-ghost" type="button" id="use-example" hidden>Fill with the example</button>
+          </div>
+          <p class="error" id="product-err" role="alert"></p>
+        </div>
+      </div>
+      <div class="working" id="fill-working" hidden><span class="spinner" aria-hidden="true"></span><span>Looking at your product and writing the lines…</span></div>
+      <details class="slots" id="slots-box">
+        <summary>Your lines <span class="muted" id="slots-count"></span></summary>
+        <div class="slot-grid" id="slot-grid"></div>
+      </details>
+    </section>
+
+    <!-- 3 script -->
+    <section class="card step" id="s-script">
+      <header class="step-head"><span class="num mono">03</span><div><h2>Script</h2><p class="muted">Every beat with your product in it. Change any line above and this updates. Free.</p></div></header>
+      <div class="hooks" id="hooks" role="radiogroup" aria-label="Opening hook"></div>
+      <ol class="script" id="script"></ol>
+      <div class="go-bar">
+        <p class="muted small" id="still-cost"></p>
+        <button class="btn btn-hot" type="button" id="make-stills" data-venom>Make the stills</button>
+      </div>
+    </section>
+
+    <!-- 4 stills -->
+    <section class="card step" id="s-stills">
+      <header class="step-head"><span class="num mono">04</span><div><h2>Stills</h2><p class="muted">One still per shot. Check the label matches your photo. Redo any that look off before paying for video.</p></div></header>
+      <div class="stills" id="stills"></div>
+      <p class="error" id="stills-err" role="alert"></p>
+      <div class="go-bar">
+        <p class="muted small" id="ad-cost"></p>
+        <button class="btn btn-hot" type="button" id="make-ad" data-venom>Make the ad</button>
+      </div>
+    </section>
+
+    <!-- 5 the ad -->
+    <section class="card step" id="s-make">
+      <header class="step-head"><span class="num mono">05</span><div><h2>Your ad</h2><p class="muted">Clips are made on Magic Hour, then edited together right here in your browser. Keep this tab open.</p></div></header>
+      <div class="board" id="board" hidden>
+        <p class="phase"><span class="spinner" aria-hidden="true"></span><b id="phase">Starting</b> <span class="muted" id="phase-note"></span></p>
+        <ol class="lanes" id="lanes"></ol>
+        <button class="btn btn-sm btn-ghost" type="button" id="stop">Stop</button>
+      </div>
+      <p class="error" id="make-err" role="alert"></p>
+      <div class="result" id="result" hidden>
+        <div class="result-media" id="result-media"></div>
+        <div class="result-side">
+          <a class="btn btn-hot" id="dl-ad" download>Download MP4</a>
+          <button class="btn btn-ghost" type="button" id="side-by-side" hidden>Side by side with the original</button>
+          <button class="btn btn-ghost" type="button" id="dl-shots">Shot list for an editor</button>
+          <div class="hook-again" id="hook-again"></div>
+          <p class="muted small" id="result-note"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="lightbox" id="lightbox"><img alt="" id="lightbox-img" width="900" height="900"><button class="btn btn-sm" type="button" id="lightbox-close">Close</button></dialog>
+<script type="module" src="/js/studio.js"></script>
+</body>
+</html>

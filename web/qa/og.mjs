@@ -1,0 +1,10 @@
+import { chromium } from "/Users/amirali/WebDuo/qa/node_modules/playwright/index.mjs";
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+await p.goto("http://127.0.0.1:8766/", { waitUntil: "networkidle" });
+await p.addStyleTag({ content: ".nav,.hint,.composer,.stack-cap{display:none!important} .hero-stage{padding-top:0!important;min-height:0!important;height:630px!important} h1{font-size:72px!important}" });
+const H = await p.evaluate(() => document.getElementById("hero").offsetHeight - innerHeight);
+await p.evaluate((y) => scrollTo(0, y), Math.round(H * 0.35));
+await p.waitForTimeout(800);
+await p.screenshot({ path: "media/og.png" });
+await b.close();

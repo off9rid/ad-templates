@@ -1,0 +1,201 @@
+{
+ "name": "tweet-header-ugc",
+ "source": {
+  "brand": "Dr. Squatch (natural deodorant)",
+  "url": "https://x.com/sourfraser/status/1582484261122080768",
+  "duration": 54.4,
+  "note": "Condensed from 12 shots / 54 s to 8 shots / ~30 s. Structure only, nothing copied."
+ },
+ "formula": "tweet-style header that frames the whole ad > reaction hook > the old option is gross > old option gets destroyed > product reveal > nice-to-have > real-person testimonial > offer",
+ "why_it_works": "The white tweet bar makes it look like a post, not an ad, so people read it. Then it trashes the thing you already use before it shows the new thing, and a regular person backs it up.",
+ "levers": {
+  "hook": "the tweet text + the opening person's line (swap with --hook N)",
+  "visual": "tweet card around UGC footage; destroy-the-old-option gag",
+  "avatar": "the opening person is the buyer's partner, not the buyer",
+  "desire": "smell/feel good enough that someone else notices",
+  "mechanism": "what's NOT in it versus the old option",
+  "offer": "single call to action at the end"
+ },
+ "aspect": "4:5",
+ "layout": "tweet",
+ "media_aspect": "1:1",
+ "header": "{HEADER}",
+ "tweet": {
+  "name": "",
+  "handle": ""
+ },
+ "slots": {
+  "HEADER": "a cheeky first-person tweet about the product, e.g. 'If my man wears this he's definitely getting lucky tonight'",
+  "PRODUCT": "product name",
+  "OLD": "the generic thing people use now, plural, e.g. 'drugstore deodorants'",
+  "PAIN": "one specific gross thing about the old option",
+  "BENEFIT": "a nice extra, e.g. 'Comes in five scents'",
+  "TESTIMONIAL": "one short casual line a happy customer would say on camera",
+  "OFFER": "the offer, e.g. 'Try it risk free, money-back guarantee'",
+  "PLACE": "where people use it, e.g. 'bathroom', 'gym', 'kitchen'",
+  "PROOF": "a short on-screen claim, e.g. 'Works all day'",
+  "HOOK_LINE": "what the person in the opening says on camera, cheeky, under 15 words",
+  "OLD_ITEM": "one of the old option, singular, for image prompts, e.g. 'generic gel deodorant stick'",
+  "OLD_NICKNAME": "a mean nickname for the old option, singular, e.g. 'stink stick'",
+  "SETTING": "a backdrop that shows off the nice extra, e.g. 'warm beach sand next to a split coconut'",
+  "PROOF_SHOT": "one sentence: a real person using {PRODUCT} the way it's meant to be used",
+  "OFFER_VO": "the offer as it should be spoken, if it differs from the on-screen text",
+  "STICKER": "short orange call-to-action tag, e.g. 'Find your scent'",
+  "PROOF_MOTION": "what the person does in the proof shot, physical and short; say what must NOT happen if the model tends to add it"
+ },
+ "voice": {
+  "voice_name": "cv-0006",
+  "style": "casual, a bit cheeky, like a friend talking"
+ },
+ "captions": {
+  "style": "box",
+  "position": "bottom",
+  "uppercase": false
+ },
+ "music": {
+  "prompt": "light upbeat acoustic indie groove, playful, background bed for a social media ad, no vocals",
+  "volume": 0.14
+ },
+ "scenes": [
+  {
+   "id": 1,
+   "role": "hook",
+   "duration": 3.2,
+   "shot": "split close-up, phone-camera selfie",
+   "camera": "handheld",
+   "uses_product": true,
+   "keyframe_prompt": "Selfie-style photo seen from the phone's camera (no phone visible in the frame) of a young woman in a {PLACE}, holding {PRODUCT} up next to her cheek so the label faces the camera, big excited grin, looking straight into the camera, warm light, casual UGC look",
+   "motion_prompt": "",
+   "on_screen_text": "",
+   "vo": "{HOOK_LINE}",
+   "type": "talking",
+   "job": "Stop the scroll. It looks like a post from a regular person, not an ad, and the claim is cheeky enough to read twice."
+  },
+  {
+   "id": 2,
+   "role": "problem",
+   "duration": 3.5,
+   "shot": "extreme macro",
+   "camera": "static, slight drift",
+   "uses_product": false,
+   "keyframe_prompt": "Extreme macro shot of a cheap unbranded {OLD_ITEM} looking worn, cracked and gross, harsh fluorescent light, plain background",
+   "motion_prompt": "slow drift closer, crumbs and residue flake off",
+   "on_screen_text": "Most {OLD} are garbage",
+   "vo": "Most {OLD} are garbage. {PAIN}.",
+   "job": "Name the pain in the buyer's words. Everyone owns the old option, so everyone feels this."
+  },
+  {
+   "id": 3,
+   "role": "villain",
+   "duration": 3.2,
+   "shot": "low ground-level wide",
+   "camera": "static",
+   "uses_product": false,
+   "keyframe_prompt": "Ground-level shot on a garage floor: a plain unbranded {OLD_ITEM} with big cartoon googly eyes and a nervous mouth stands upright in the path of a car, the front tire directly behind it and about to roll over it",
+   "motion_prompt": "the car tire rolls forward and crushes it, debris bursts out",
+   "on_screen_text": "Give your old {OLD_NICKNAME} the boot",
+   "vo": "So give your old {OLD_NICKNAME} the boot.",
+   "job": "Agitate, but make it fun. The enemy is the old category, never a named competitor, and destroying it gives permission to switch."
+  },
+  {
+   "id": 4,
+   "role": "reveal",
+   "duration": 2.7,
+   "shot": "product hero, medium",
+   "camera": "slow push-in",
+   "uses_product": true,
+   "keyframe_prompt": "{PRODUCT} standing alone on a clean surface in a bright {PLACE}, soft morning daylight, shallow depth of field",
+   "motion_prompt": "slow smooth push-in toward the product, light glints across it",
+   "on_screen_text": "and try {PRODUCT}",
+   "vo": "And try {PRODUCT}.",
+   "job": "The solution. One clean shot of the product right after the enemy is gone."
+  },
+  {
+   "id": 5,
+   "role": "nice-to-have",
+   "duration": 2.8,
+   "shot": "product in nature, close",
+   "camera": "slow orbit",
+   "uses_product": true,
+   "keyframe_prompt": "{PRODUCT} resting on {SETTING}",
+   "motion_prompt": "slow orbit around the product, light shifts across it",
+   "on_screen_text": "{BENEFIT}",
+   "vo": "{BENEFIT}.",
+   "sticker": "{STICKER}",
+   "job": "Desire. A sensory reason to want it (scent, look, feel), not a feature list."
+  },
+  {
+   "id": 6,
+   "role": "testimonial",
+   "type": "talking",
+   "duration": 4.5,
+   "shot": "selfie medium close-up",
+   "camera": "handheld selfie",
+   "uses_product": true,
+   "keyframe_prompt": "Phone selfie of a friendly bearded man in glasses in a {PLACE}, holding {PRODUCT} up next to his face toward the camera, natural light, casual",
+   "motion_prompt": "",
+   "on_screen_text": "",
+   "vo": "{TESTIMONIAL}",
+   "job": "Social proof from a peer. Answers 'does it actually work?' in a voice that isn't the brand's."
+  },
+  {
+   "id": 7,
+   "role": "proof",
+   "duration": 2.6,
+   "shot": "medium, lifestyle",
+   "camera": "slow push-in",
+   "uses_product": true,
+   "keyframe_prompt": "{PROOF_SHOT}",
+   "motion_prompt": "{PROOF_MOTION}",
+   "on_screen_text": "{PROOF}",
+   "vo": "{PROOF}",
+   "job": "Handle the objection. A quick, checkable claim (ingredients, durability) that removes the last doubt."
+  },
+  {
+   "id": 8,
+   "role": "offer",
+   "duration": 3.0,
+   "shot": "product hero close-up",
+   "camera": "slow pull-back",
+   "uses_product": true,
+   "keyframe_prompt": "Close-up hero shot of {PRODUCT} on a dark textured surface, warm dramatic side light",
+   "motion_prompt": "slow pull-back revealing the product, warm light sweeps across",
+   "on_screen_text": "{OFFER}",
+   "vo": "{OFFER_VO}.",
+   "sticker": "{STICKER}",
+   "job": "Offer and call to action. Tell them exactly where to go."
+  }
+ ],
+ "hooks": [
+  {
+   "keyframe_prompt": "Selfie-style photo seen from the phone's camera (no phone visible in the frame) of a young woman looking shocked into the camera, holding {PRODUCT} up so the label faces the camera, bedroom background, casual UGC look",
+   "motion_prompt": "",
+   "on_screen_text": "",
+   "vo": "Wait. Why did nobody tell me about {PRODUCT}?"
+  },
+  {
+   "type": "vo",
+   "keyframe_prompt": "Close-up over a kitchen trash can: one hand drops a cheap unbranded {OLD_ITEM} into the trash, the other hand holds {PRODUCT} up toward the camera, bright kitchen",
+   "motion_prompt": "the old one falls into the trash bin, then the hand holding the new product lifts it toward the camera",
+   "on_screen_text": "",
+   "vo": "I threw my {OLD} in the trash and I'm never going back."
+  },
+  {
+   "keyframe_prompt": "Selfie-style photo seen from the phone's camera (no phone visible in the frame) of a young man in a {PLACE} holding {PRODUCT} up next to his face, grinning, natural light",
+   "motion_prompt": "",
+   "on_screen_text": "",
+   "vo": "POV: you finally stopped using {OLD}."
+  }
+ ],
+ "defaults": {
+  "HOOK_LINE": "Okay, if my boyfriend used {PRODUCT}, I would never leave him alone.",
+  "OLD_ITEM": "{OLD}",
+  "OLD_NICKNAME": "{OLD}",
+  "OFFER_VO": "{OFFER}",
+  "STICKER": "",
+  "SETTING": "bright green moss and smooth pebbles outdoors, fresh natural light, dewy",
+  "PROOF_SHOT": "A fit man in a bright {PLACE} happily using {PRODUCT} the way it is meant to be used, candid lifestyle photo",
+  "PROOF_MOTION": "he uses the product naturally, then looks at the camera and smiles, his face stays visible, gentle camera push-in"
+ },
+ "disclaimer": ""
+}
