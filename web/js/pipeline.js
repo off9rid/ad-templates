@@ -43,17 +43,26 @@ export class Maker {
     const have = await store.piece(this.p.id, name, made);
     if (have) return have;
     this.check();
-    const { blob, credits } = await make();
+    // remember a job the moment Magic Hour accepts it, so a stopped or reloaded run collects it instead of paying twice
+    const pk = `adt.pending.${this.p.id}/${name}`;
+    let res = null;
+    try {
+      const pend = JSON.parse(localStorage.getItem(pk) || "null");
+      if (pend?.made === made) res = await mh.resume(pend.kind, pend.id, { signal: this.signal });
+    } catch (e) { if (e.name === "AbortError") throw e; }
+    if (!res) res = await make((kind, job) => localStorage.setItem(pk, JSON.stringify({ made, kind, id: job.id })));
+    localStorage.removeItem(pk);
+    const { blob, credits } = res;
     this.credits += credits || 0;
     this.emit({ type: "spent", credits: credits || 0, total: this.credits });
     await store.savePiece(this.p.id, name, made, blob);
     return blob;
   }
 
-  async job(kind, endpoint, body) {
+  async job(kind, endpoint, body, track) {
     // /ai-ugc-ad rejects a "name" field; every other endpoint takes one
     const named = endpoint === "/ai-ugc-ad" ? body : { name: `ad-templates ${this.p.id.slice(0, 6)}`, ...body };
-    return mh.run(kind, endpoint, named, { signal: this.signal });
+    return mh.run(kind, endpoint, named, { signal: this.signal, onJob: (j) => track?.(kind, j) });
   }
 
   // ---- stills ------------------------------------------------------------
@@ -65,14 +74,14 @@ export class Maker {
     const prompt = keyframePrompt(s, prep.mediaAspect);
     const inputs = [prompt, SETTINGS.image_model, prep.mediaAspect, product ? this.productHash : null, cast ? await hashBlob(cast) : null, force ? Date.now() : 0];
     this.emit({ type: "scene", id: s.id, step: "still", status: "working" });
-    const blob = await this.piece(name, inputs, async () => {
+    const blob = await this.piece(name, inputs, async (track) => {
       const images = [];
       if (product) images.push(await mh.upload(product));
       if (cast) images.push(await mh.upload(cast));
       if (!images.length)
-        return this.job("image", "/ai-image-generator", { image_count: 1, aspect_ratio: prep.mediaAspect, style: { prompt } });
+        return this.job("image", "/ai-image-generator", { image_count: 1, aspect_ratio: prep.mediaAspect, style: { prompt } }, track);
       return this.job("image", "/ai-image-editor", { model: SETTINGS.image_model, image_count: 1, aspect_ratio: prep.mediaAspect,
-        resolution: "1k", style: { prompt }, assets: { image_file_paths: images } });
+        resolution: "1k", style: { prompt }, assets: { image_file_paths: images } }, track);
     });
     this.emit({ type: "scene", id: s.id, step: "still", status: "done", blob });
     return blob;
@@ -98,8 +107,8 @@ export class Maker {
   async voice(s, prep) {
     if (!needsVoiceover(s, prep.talkingPhoto)) return null;
     this.emit({ type: "scene", id: s.id, step: "voice", status: "working" });
-    const blob = await this.piece(`vo-${s.id}${s._tag || ""}`, [s.line, prep.voice], () =>
-      this.job("audio", "/ai-voice-generator", { style: { prompt: s.line, voice_name: prep.voice } }));
+    const blob = await this.piece(`vo-${s.id}${s._tag || ""}`, [s.line, prep.voice], (track) =>
+      this.job("audio", "/ai-voice-generator", { style: { prompt: s.line, voice_name: prep.voice } }, track));
     return blob;
   }
 
@@ -110,21 +119,21 @@ export class Maker {
     let blob;
     if (s.type === "talking" && prep.talkingPhoto) {
       const secs = Math.round((await mediaSeconds(vo)) * 100) / 100;
-      blob = await this.piece(name, ["talking-photo", fh, await hashBlob(vo), s.motion], async () =>
+      blob = await this.piece(name, ["talking-photo", fh, await hashBlob(vo), s.motion], async (track) =>
         this.job("video", "/ai-talking-photo", { start_seconds: 0, end_seconds: secs, resolution: SETTINGS.resolution,
           assets: { image_file_path: await mh.upload(frame), audio_file_path: await mh.upload(vo) },
-          style: { generation_mode: "realistic", prompt: s.motion || "speaking naturally and warmly to the camera, small hand gestures" } }));
+          style: { generation_mode: "realistic", prompt: s.motion || "speaking naturally and warmly to the camera, small hand gestures" } }, track));
     } else if (s.type === "talking") {
       const secs = Math.min(Math.max(Math.ceil(s.final), 3), 15);
-      blob = await this.piece(name, ["ugc-ad", fh, s.line, SETTINGS.resolution], async () =>
+      blob = await this.piece(name, ["ugc-ad", fh, s.line, SETTINGS.resolution], async (track) =>
         this.job("video", "/ai-ugc-ad", { model: "kling-3.0", resolution: SETTINGS.resolution, end_seconds: secs, script: s.line,
-          assets: { image_file_path: await mh.upload(frame) } }));
+          assets: { image_file_path: await mh.upload(frame) } }, track));
     } else {
       const secs = clipSeconds(SETTINGS.video_model, s.final);
-      blob = await this.piece(name, [fh, s.motion, SETTINGS.video_model, SETTINGS.resolution, secs], async () =>
+      blob = await this.piece(name, [fh, s.motion, SETTINGS.video_model, SETTINGS.resolution, secs], async (track) =>
         this.job("video", "/image-to-video", { model: SETTINGS.video_model, resolution: SETTINGS.resolution, end_seconds: secs, audio: false,
           style: { prompt: s.motion || "subtle natural handheld camera movement, the product stays still and unchanged" },
-          assets: { image_file_path: await mh.upload(frame) } }));
+          assets: { image_file_path: await mh.upload(frame) } }, track));
     }
     this.emit({ type: "scene", id: s.id, step: "clip", status: "done", clip: blob });
     return blob;

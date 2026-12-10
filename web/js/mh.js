@@ -82,8 +82,15 @@ export async function wait(kind, id, { every = 4000, timeout = 30 * 60000, signa
 export async function run(kind, endpoint, body, opts = {}) {
   const job = await call("POST", endpoint, body, opts);
   opts.onJob?.(job);
-  const done = await wait(kind, job.id, opts);
+  return collect(kind, job.id, opts, job.credits_charged);
+}
+// pick up a job started earlier (the page was closed or a run stopped part way): no new charge
+export async function resume(kind, id, opts = {}) {
+  return collect(kind, id, opts, 0);
+}
+async function collect(kind, id, opts, charged) {
+  const done = await wait(kind, id, opts);
   const r = await fetch(done.downloads[0].url);
   if (!r.ok) throw new MHError(r.status, "Couldn't download the result from Magic Hour.");
-  return { blob: await r.blob(), credits: done.credits_charged ?? job.credits_charged ?? 0 };
+  return { blob: await r.blob(), credits: done.credits_charged ?? charged ?? 0 };
 }
