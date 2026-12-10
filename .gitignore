@@ -8,3 +8,5 @@ studio/
 examples/*/*.jpg
 examples/*/*.jpeg
 examples/*/*.heic
+web/qa/rec/
+web/qa/run1/
