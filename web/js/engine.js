@@ -8,8 +8,10 @@ export const MODEL_SECONDS = { "kling-3.0": [3, 15], "kling-4.0": [3, 30], "seed
 // fill {SLOTS} twice, so a default like "{OFFER}" can point at another slot
 export function fill(text, slots) {
   let t = text || "";
+  const had = /\{[A-Z_]+\}/.test(t);
   for (let i = 0; i < 2; i++) t = t.replace(/\{([A-Z_]+)\}/g, (m, k) => (slots[k] ?? m));
-  return t;
+  // a slot value often repeats the word next to it ("It {BENEFIT}" + "it stays on" -> "It it stays on"): drop the echo
+  return had ? t.replace(/\b([A-Za-z']+)(\s+)\1\b/gi, "$1") : t;
 }
 
 export function slotsIn(text) {

@@ -82,3 +82,8 @@ test("normalize keeps the built-in templates working and fixes AI output", () =>
   assert.ok(ai.slots.THING && ai.slots.PRODUCT);
   assert.throws(() => normalizeTemplate({ scenes: [] }));
 });
+
+test("fill drops a word the slot value repeats", () => {
+  assert.equal(fill("It {B}. Most generic {X} is bad.", { B: "it stays on", X: "generic deodorant" }), "It stays on. Most generic deodorant is bad.");
+  assert.equal(fill("no slots that that", {}), "no slots that that");
+});
