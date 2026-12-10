@@ -38,7 +38,8 @@ export function parseJSON(text) {
 export function aiError(e) {
   const m = String(e?.message || e);
   console.error("ai step failed:", m.slice(0, 300));
-  if (/credit card|GEMINI|api key/i.test(m)) return json({ error: "The AI breakdown isn't switched on for this site yet. Pick a built-in template for now." }, 503);
+  if (/\(busy\)|high demand|overloaded|rate limit| 503| 429/i.test(m)) return json({ error: "The AI is busy right now. Try again in a minute." }, 429);
+  if (/credit card|api key not valid|permission|unauthenticated| 401| 403/i.test(m)) return json({ error: "The AI breakdown isn't switched on for this site yet. Pick a built-in template for now." }, 503);
   if (/credit|budget|quota|insufficient/i.test(m)) return json({ error: "The free AI budget for this month ran out. Run it locally from GitHub, or try again later." }, 503);
   if (/rate/i.test(m)) return json({ error: "The AI is busy. Try again in a minute." }, 429);
   return json({ error: "The AI step failed. Try again, or use a shorter ad." }, 502);

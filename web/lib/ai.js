@@ -3,7 +3,8 @@
 import { generateText } from "ai";
 
 const GATEWAY_MODEL = process.env.AI_GATEWAY_MODEL || "google/gemini-3.8-flash";
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+// tried in order: when Google says a model is busy (503) or out of quota (429), the next one gets the job
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest").split(",");
 
 // parts: [{ mediaType, data: Uint8Array | base64 string }, ..., "prompt text"]
 export async function ask(files, prompt) {
@@ -21,10 +22,21 @@ async function gemini(files, prompt) {
     contents: [{ role: "user", parts: [...files.map((f) => ({ inline_data: { mime_type: f.mediaType, data: b64(f.data) } })), { text: prompt }] }],
     generationConfig: { responseMimeType: "application/json", temperature: 0.6 },
   };
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY }, body: JSON.stringify(body),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`gemini ${r.status}: ${j.error?.message || "error"}${r.status === 429 ? " rate limit" : ""}`);
-  return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  const payload = JSON.stringify(body);
+  let last;
+  for (const model of GEMINI_MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model.trim()}:generateContent`, {
+        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY }, body: payload,
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+      last = new Error(`gemini ${model} ${r.status}: ${j.error?.message || "error"}${r.status === 429 ? " rate limit" : ""}`);
+      console.error(last.message);
+      if (r.status === 503 && attempt === 0) { await new Promise((ok) => setTimeout(ok, 2500)); continue; }
+      if (r.status !== 503 && r.status !== 429 && r.status !== 404) throw last;
+      break;
+    }
+  }
+  throw new Error(last.message.replace(/ rate limit$/, "") + " (busy)");
 }
