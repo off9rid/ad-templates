@@ -119,7 +119,8 @@ $("#link-form").addEventListener("submit", async (e) => {
       throw new Error(res.error);
     }
     working(true, "Downloading the video…");
-    const vr = await fetch(res.video);
+    // straight from X first; some networks block X's video host, so fall back to fetching it through this site
+    const vr = await fetch(res.video).catch(() => null).then((r) => (r?.ok ? r : fetch("/api/video?u=" + encodeURIComponent(res.video))));
     if (!vr.ok) throw new Error("Couldn't download that video.");
     const video = new Blob([await vr.arrayBuffer()], { type: "video/mp4" });
     await breakdown(video, { source: res.source === "x" ? res.small : null, text: res.text, link });
