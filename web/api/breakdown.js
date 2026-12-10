@@ -2,7 +2,7 @@
 // Body: the ad as video/mp4 (under 4 MB), or JSON {"source": "<video.twimg.com url>"} for X posts.
 import { ask } from "../lib/ai.js";
 import { json, checkKey, limited, parseJSON, aiError } from "../lib/guard.js";
-import { breakdownPrompt } from "../lib/prompts.js";
+import { condensePrompt, breakdownPrompt } from "../lib/prompts.js";
 import { normalizeTemplate } from "../js/normalize.js";
 
 const MAX = 4.2 * 1024 * 1024;
@@ -32,8 +32,16 @@ export async function POST(request) {
 
   try {
     const text = await ask([{ mediaType: "video/mp4", data: video }], breakdownPrompt(meta));
-    return json({ template: normalizeTemplate(parseJSON(text)) });
+    let t = normalizeTemplate(parseJSON(text));
+    // long ads cost a lot to remake: if the model didn't condense, ask once more with just the JSON (fast, no video)
+    if (seconds(t) > 38) {
+      try { t = normalizeTemplate(parseJSON(await ask([], condensePrompt(t)))); } catch (e) { console.error("condense failed:", e.message); }
+    }
+    if (seconds(t) > 38) { const f = 32 / seconds(t); t.scenes.forEach((s) => (s.duration = Math.max(2, Math.round(s.duration * f * 10) / 10))); }
+    return json({ template: t });
   } catch (e) {
     return aiError(e);
   }
 }
+
+const seconds = (t) => t.scenes.reduce((a, s) => a + s.duration, 0);
