@@ -51,7 +51,9 @@ export class Maker {
   }
 
   async job(kind, endpoint, body) {
-    return mh.run(kind, endpoint, { name: `ad-templates ${this.p.id.slice(0, 6)}`, ...body }, { signal: this.signal });
+    // /ai-ugc-ad rejects a "name" field; every other endpoint takes one
+    const named = endpoint === "/ai-ugc-ad" ? body : { name: `ad-templates ${this.p.id.slice(0, 6)}`, ...body };
+    return mh.run(kind, endpoint, named, { signal: this.signal });
   }
 
   // ---- stills ------------------------------------------------------------
